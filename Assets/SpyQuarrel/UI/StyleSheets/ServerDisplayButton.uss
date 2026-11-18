@@ -25,3 +25,21 @@
     height: 100%;
     flex-direction: column;
 }
+
+.image {
+    flex-grow: 0;
+    width: 20%;
+    height: 100%;
+    border-left-color: rgba(0, 0, 0, 0.67);
+    border-right-color: rgba(0, 0, 0, 0.67);
+    border-top-color: rgba(0, 0, 0, 0.67);
+    border-bottom-color: rgba(0, 0, 0, 0.67);
+    border-top-width: 8px;
+    border-right-width: 8px;
+    border-bottom-width: 8px;
+    border-left-width: 8px;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    border-bottom-right-radius: 5px;
+    border-bottom-left-radius: 5px;
+}

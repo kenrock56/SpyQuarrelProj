@@ -45,19 +45,19 @@ namespace SpyQuarrelRuntime
             }
         }
 
-        private void BindItem(VisualElement element, int list)
+        private async void BindItem(VisualElement element, int list)
         {
             var item = fakeList[list];
-            if (element is Label label)
+            if (element is ServerDisplay display)
             {
-                label.style.fontSize = new StyleLength(25); 
-                label.text = item;
+                await Awaitable.NextFrameAsync();
+                display.SetData($"{item}", "0", "12");
             }
         }
 
         private VisualElement MakeItem()
         {
-            return new Label("Unset");
+            return new ServerDisplay();
         }
         
     }
