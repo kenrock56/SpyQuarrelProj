@@ -20,6 +20,8 @@ namespace SpyQuarrelRuntime
         private OptionCardElement _createSessionButton;
         private OptionCardElement _startServerButton;
         
+        private OptionCardElement _serverSearchButton;
+        
         
         protected override void OnInitialize()
         {
@@ -31,16 +33,19 @@ namespace SpyQuarrelRuntime
                 _startClientButton = new OptionCardElement("Start Client", "Start game as a Client", Texture2D.blackTexture);
                 _createSessionButton = new OptionCardElement("Create Session", "Create a Session", Texture2D.blackTexture);
                 _startServerButton = new OptionCardElement("Start Server", "Start a Server /// Quick Join for now", Texture2D.blackTexture);
+                _serverSearchButton = new OptionCardElement("Server Search", "Quick Join for a server", Texture2D.blackTexture);
                 
                 _startHostButton.OnClick += StartHost;
                 _startClientButton.OnClick += StartClient;
                 _createSessionButton.OnClick += StartSession;
                 _startServerButton.OnClick += QuickJoinSession;
+                _serverSearchButton.OnClick += OpenServerSearch;
                 
-                _buttonContainer.Add(_startHostButton);
+                //_buttonContainer.Add(_startHostButton);
                 _buttonContainer.Add(_startClientButton);
                 _buttonContainer.Add(_createSessionButton);
                 _buttonContainer.Add(_startServerButton);
+                _buttonContainer.Add(_serverSearchButton);
             }
 
             if (Application.isPlaying && NetworkManager.Singleton is not null)
@@ -50,7 +55,11 @@ namespace SpyQuarrelRuntime
             //_startHostButton = new OptionCardElement();
         }
 
-      
+        private void OpenServerSearch()
+        {
+            MainUIController.SwitchPage(MenuPages.ServerSelect);
+        }
+
 
         private void StartClient()
         {

@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: UIElements
   m_GUID: 1a002691c62626e458ccff408efc764a
   m_SerializeEntries:
+  - m_GUID: 136c4662cf923b24a8ac4e1a9fd1d5de
+    m_Address: ServerSelectPage
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2f3c051440504534a89853be3a008b4c
     m_Address: RoleSelectPage
     m_ReadOnly: 0
@@ -32,6 +37,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b1aedad5b5b011c418e1e0c6aafdebb9
     m_Address: OptionCard
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d98b96755247b7e42987d844690c9764
+    m_Address: ServerDisplayButton
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -6,5 +6,6 @@
         <SpyQuarrelRuntime.StartMenuElement name="StartMenuElement" class="fullscreen-page" style="display: flex;" />
         <SpyQuarrelRuntime.OptionsPageElement name="OptionsPageElement" style="display: flex;" />
         <SpyQuarrelRuntime.RoleSelectPageElement name="RoleSelectPageElement" />
+        <SpyQuarrelRuntime.ServerSelectPageElement name="ServerSelectPageElement" />
     </ui:VisualElement>
 </ui:UXML>

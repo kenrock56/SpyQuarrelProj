@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -6,11 +5,19 @@ namespace SpyQuarrelRuntime
 {
     public class PatrolPoint : MonoBehaviour
     {
+        
         private void OnDrawGizmos()
         {
             Gizmos.color = Color.blue;
             Gizmos.DrawSphere(transform.position, 0.25f);
+
         }
+
+        private void OnDrawGizmosSelected()
+        {
+            
+        }
+        
 
         [ContextMenu("Validate Patrol")]
         public void ValidatePoint()

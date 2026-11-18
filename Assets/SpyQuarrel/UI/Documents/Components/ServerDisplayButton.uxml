@@ -1,0 +1,15 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/ServerDisplayButton.uss?fileID=7433441132597879392&amp;guid=b16e5f263618d264396b2107c7fa2af5&amp;type=3#ServerDisplayButton" />
+    <ui:VisualElement name="root" class="root">
+        <ui:VisualElement name="container" class="container">
+            <ui:VisualElement style="flex-grow: 1; flex-direction: row; height: 90%;">
+                <ui:VisualElement style="flex-grow: 0; width: 20%; height: 100%; border-left-color: rgba(0, 0, 0, 0.67); border-right-color: rgba(0, 0, 0, 0.67); border-top-color: rgba(0, 0, 0, 0.67); border-bottom-color: rgba(0, 0, 0, 0.67); border-top-width: 8px; border-right-width: 8px; border-bottom-width: 8px; border-left-width: 8px; border-top-left-radius: 5px; border-top-right-radius: 5px; border-bottom-right-radius: 5px; border-bottom-left-radius: 5px;" />
+                <ui:VisualElement name="text-container" style="flex-grow: 1; height: 100%;">
+                    <ui:Label text="Label" style="font-size: 26px;" />
+                    <ui:Label text="1111111111111111111111111111111111" style="font-size: 26px;" />
+                    <ui:Label text="1111111111122222222222222222222222222" style="font-size: 26px;" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

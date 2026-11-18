@@ -88,3 +88,7 @@ OptionCardElement {
     width: 20%;
     min-width: 10%;
 }
+
+.button-scroll {
+    flex-grow: 1;
+}

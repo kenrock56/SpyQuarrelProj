@@ -54,15 +54,42 @@ namespace SpyQuarrelRuntime
         }
 
 #if UNITY_EDITOR
+
+        private bool _selected;
+        private Color _currentColor = Color.red;
+        
         private  void OnDrawGizmos()
         {
             DrawPatrolPoints(Color.red);
         }
 
+        public void Select()
+        {
+            _selected = true;
+        }
+
+        public void Deselect()
+        {
+            _selected = false;
+            
+        }
+
+        private Color UpdateSelection()
+        {
+            if (_selected)
+            {
+                return Color.green;
+            }
+            else
+            {
+                return Color.red;
+            }
+        }
+
         public void DrawPatrolPoints(Color color)
         {
             if (_patrolPoints is { Length: <= 0 })return;
-            DrawLineToLine(_patrolPoints, color);
+            DrawLineToLine(_patrolPoints, UpdateSelection());
         }
 
         public static void DrawLineToLine(PatrolPoint[] points, Color colour = default)
@@ -76,7 +103,6 @@ namespace SpyQuarrelRuntime
                 var locArray = locs.ToArray();
                 Handles.DrawPolyLine(locArray);
             }
-            
             
         }
         #endif

@@ -814,10 +814,13 @@ namespace SpyQuarrelRuntime
             _networkVelocity = velocity;
         }
 
+        
+        #if UNITY_EDITOR
         private void OnDrawGizmos()
         {
             if (!_patrolRoute) return;
             _patrolRoute.DrawPatrolPoints(Color.yellow);
         }
+#endif
     }
 }

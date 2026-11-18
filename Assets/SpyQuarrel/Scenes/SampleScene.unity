@@ -39437,7 +39437,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2115422308}
   - component: {fileID: 2115422312}
-  - component: {fileID: 2115422311}
   - component: {fileID: 2115422310}
   m_Layer: 0
   m_Name: DualRender
@@ -39505,14 +39504,6 @@ MonoBehaviour:
     m_MipBias: 0
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
---- !u!81 &2115422311
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2115422307}
-  m_Enabled: 1
 --- !u!20 &2115422312
 Camera:
   m_ObjectHideFlags: 0

@@ -17,6 +17,7 @@ namespace SpyQuarrelRuntime
         private OptionsPageElement _optionsPage;
         private StartMenuElement _startMenu;
         private RoleSelectPageElement _roleSelectPage;
+        private ServerSelectPageElement _serverSelectPage;
 
         [SerializeField]private bool _isInitialized;
 
@@ -60,6 +61,7 @@ namespace SpyQuarrelRuntime
             _startMenu = _root.Q<StartMenuElement>();
             _optionsPage = _root.Q<OptionsPageElement>();
             _roleSelectPage = _root.Q<RoleSelectPageElement>();
+            _serverSelectPage = _root.Q<ServerSelectPageElement>();
 
             _menuPages.Clear();
             _menuPages.AddRange(_root.Query<MenuPageView>().ToList());
@@ -129,7 +131,8 @@ namespace SpyQuarrelRuntime
 
             GoToPage(element);
         }
-
+        
+        
         private void GoToPage(MenuPageView targetPage)
         {
             if (targetPage == null)
