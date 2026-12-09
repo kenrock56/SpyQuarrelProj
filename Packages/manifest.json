@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.bertadev.discord-rich-presence": "https://github.com/BerTaDev/unity-discord-rich-presence.git#v1.0.0",
     "com.unity.addressables": "2.9.1",
     "com.unity.ai.navigation": "2.0.12",
     "com.unity.cinemachine": "3.1.7",

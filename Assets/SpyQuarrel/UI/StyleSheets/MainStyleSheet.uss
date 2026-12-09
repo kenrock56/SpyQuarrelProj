@@ -1,17 +1,24 @@
 .root {
     flex-grow: 1;
-    background-color: rgba(0, 0, 0, 0.39);
-    border-left-color: rgba(75, 64, 64, 0.41);
-    border-right-color: rgba(75, 64, 64, 0.41);
-    border-top-color: rgba(75, 64, 64, 0.41);
-    border-bottom-color: rgba(75, 64, 64, 0.41);
     width: 100%;
     height: 100%;
+    background-color: rgba(0, 0, 0, 0.39);
 }
 
 .top-bar {
     height: 25%;
     flex-direction: row;
+}
+
+.menu-area {
+    height: 50%;
+    flex-direction: row;
+}
+
+.bottom {
+    flex-grow: 1;
+    flex-direction: row-reverse;
+    padding-right: 5%;
 }
 
 .logo-area {
@@ -25,14 +32,9 @@
 .logo-text {
     color: white;
     font-size: 66px;
-    unity-font-style: bold-and-italic;
-    unity-text-align: middle-left;
     letter-spacing: 12px;
-}
-
-.menu-area {
-    height: 50%;
-    flex-direction: row;
+    -unity-font-style: bold-and-italic;
+    -unity-text-align: middle-left;
 }
 
 .menu-panel {
@@ -48,40 +50,27 @@
     margin-top: 8px;
     margin-bottom: 6px;
     background-color: rgba(255, 255, 255, 0);
-    border-left-color: transparent;
-    border-right-color: transparent;
-    border-top-color: transparent;
-    border-bottom-color: transparent;
-    font-size: 495%;
+    border-width: 0;
+    font-size: 45px;
     color: white;
-    unity-text-align: upper-left;
-    transition-duration: 0.2s;
-    -unity-text-align: upper-left;
     -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    transition-property: font-size, letter-spacing;
+    transition-duration: 0.2s;
 }
 
 .main-button:hover {
-    -unity-text-outline-color: black;
-    -unity-text-outline-width: 2px;
     font-size: 55px;
     letter-spacing: 8px;
-    unity-text-align: middle-left;
-    -unity-background-image-tint-color: rgba(255, 255, 255, 0);
-    border-top-left-radius: 16px;
-    border-top-right-radius: 16px;
-    border-bottom-right-radius: 16px;
-    border-bottom-left-radius: 16px;
     max-width: 90%;
+    -unity-text-outline-color: black;
+    -unity-text-outline-width: 2px;
 }
 
 .main-button:active {
-    transition-duration: 0.1s;
     rotate: -1deg;
     transform-origin: left top;
-}
-
-.bottom {
-    flex-grow: 1;
+    transition-duration: 0.1s;
 }
 
 OptionCardElement {
@@ -91,4 +80,18 @@ OptionCardElement {
 
 .button-scroll {
     flex-grow: 1;
+}
+
+.back-button {
+    height: 50%;
+    width: 20%;
+    flex-grow: 0;
+    margin: 0;
+    font-size: 26px;
+    -unity-font-style: bold;
+    border-width: 3px;
+    border-color: rgb(72, 58, 58);
+    border-radius: 10px;
+    transition-property: scale, background-color, border-color;
+    transition-duration: 0.1s;
 }

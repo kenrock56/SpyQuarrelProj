@@ -35,6 +35,9 @@ namespace SpyQuarrelRuntime
         private IInteractable _currentInteractable;
         private IInteractable _holdInteractable;
 
+        private Collider _currentCollider;
+        private Collider _holdCollider;
+
         private Vector3 _startPos;
         private Vector3 _endPos;
 
@@ -131,23 +134,22 @@ namespace SpyQuarrelRuntime
                 return;
             }
 
+            // Keeps hover / prompt state in sync with where we are looking.
             UpdateInteractable();
 
-            if (_currentInteractable == null)
+            _currentInteractable?.OnInteractHover(this);
+
+            // Only start new interactions when no hold is in progress.
+            if (_holdInteractable == null && _currentInteractable != null)
             {
-                ResetHoldInteraction();
-                return;
+                HandleInteraction();
             }
 
-            if (!CanInteractWithRole(_currentInteractable))
+            // An active hold keeps progressing even if we are no longer looking at it.
+            if (_holdInteractable != null)
             {
-                ClearInteractable();
-                return;
+                UpdateActiveHold();
             }
-
-            _currentInteractable.OnInteractHover(this);
-
-            HandleInteraction();
         }
 
         private void LateUpdate()
@@ -164,6 +166,7 @@ namespace SpyQuarrelRuntime
                 _cameraTransform.forward * _interactRange;
 
             IInteractable hitInteractable = null;
+            Collider hitCollider = null;
 
             if (Physics.Raycast(
                     _startPos,
@@ -180,16 +183,18 @@ namespace SpyQuarrelRuntime
                 if (CanInteractWithRole(hitInt))
                 {
                     hitInteractable = hitInt;
+                    hitCollider = interactHit.collider;
                 }
             }
+
+            _currentCollider = hitCollider;
 
             if (hitInteractable == _currentInteractable)
             {
                 return;
             }
 
-            ResetHoldInteraction();
-
+            // Looking at something else does NOT cancel an active hold.
             _currentInteractable?.OnInteractExit(this);
 
             SetInteractable(hitInteractable);
@@ -217,15 +222,21 @@ namespace SpyQuarrelRuntime
                 return;
             }
 
-            if (_currentInteractable == null ||
-                !_currentInteractable.IsWorldSpaceUI)
+            // While a hold is progressing, keep the UI on the held object even if we look away.
+            IInteractable uiTarget =
+                _holdInteractable != null && !_holdInteractionCompleted
+                    ? _holdInteractable
+                    : _currentInteractable;
+
+            if (uiTarget == null ||
+                !uiTarget.IsWorldSpaceUI)
             {
                 HideWorldSpaceUI();
                 return;
             }
 
             Transform anchor =
-                GetWorldSpaceUIAnchor(_currentInteractable);
+                GetWorldSpaceUIAnchor(uiTarget);
 
             if (!anchor)
             {
@@ -272,24 +283,21 @@ namespace SpyQuarrelRuntime
             }
         }
 
+        // Called only when no hold is active and we are looking at an interactable.
         private void HandleInteraction()
         {
             if (!_currentInteractable.IsInteractable)
             {
-                ResetHoldInteraction();
                 return;
             }
 
             if (!CanInteractWithRole(_currentInteractable))
             {
-                ResetHoldInteraction();
                 return;
             }
 
             if (!_currentInteractable.HoldInteraction)
             {
-                ResetHoldInteraction();
-
                 if (InteractPress)
                 {
                     _currentInteractable.Interact(this);
@@ -298,23 +306,23 @@ namespace SpyQuarrelRuntime
                 return;
             }
 
-            HandleHoldInteraction();
-        }
-
-        private void HandleHoldInteraction()
-        {
             if (InteractPress)
             {
                 BeginHoldInteraction(_currentInteractable);
             }
+        }
 
-            if (!InteractHeld)
+        // Progresses the active hold. Stops only when the button is released,
+        // the target goes out of range, or the target becomes invalid.
+        private void UpdateActiveHold()
+        {
+            if (!InteractHeld || !IsHoldTargetValid())
             {
                 ResetHoldInteraction();
                 return;
             }
 
-            if (_holdInteractable != _currentInteractable || _holdInteractionCompleted)
+            if (_holdInteractionCompleted)
             {
                 return;
             }
@@ -339,16 +347,55 @@ namespace SpyQuarrelRuntime
             }
         }
 
+        private bool IsHoldTargetValid()
+        {
+            // Destroyed Unity object behind the interface.
+            if (_holdInteractable is Component component && !component)
+            {
+                return false;
+            }
+
+            if (!_holdInteractable.IsInteractable)
+            {
+                return false;
+            }
+
+            return IsHoldTargetInRange();
+        }
+
+        private bool IsHoldTargetInRange()
+        {
+            Vector3 origin = _cameraTransform.position;
+            Vector3 target;
+
+            if (_holdCollider)
+            {
+                
+                target = _holdCollider.bounds.ClosestPoint(origin);
+            }
+            else if (_holdInteractable is Component component && component)
+            {
+                target = component.transform.position;
+            }
+            else
+            {
+                return false;
+            }
+
+            return (target - origin).sqrMagnitude <= _interactRange * _interactRange;
+        }
+
         private void BeginHoldInteraction(IInteractable interactable)
         {
             ResetHoldInteraction();
 
             _holdInteractable = interactable;
-            
+            _holdCollider = _currentCollider;
+
             _holdTimer = 0f;
-            
+
             HoldProgress = 0f;
-            
+
             _holdInteractionCompleted = false;
 
             OnHoldProgressChanged?.Invoke(_holdInteractable, HoldProgress);
@@ -362,7 +409,7 @@ namespace SpyQuarrelRuntime
             }
 
             _holdInteractionCompleted = true;
-            
+
             HoldProgress = 1f;
 
             OnHoldProgressChanged?.Invoke(_holdInteractable, HoldProgress);
@@ -372,9 +419,7 @@ namespace SpyQuarrelRuntime
 
         private void ResetHoldInteraction()
         {
-            if (_holdInteractable == null &&
-                HoldProgress <= 0f &&
-                !_holdInteractionCompleted)
+            if (_holdInteractable == null && HoldProgress <= 0f && !_holdInteractionCompleted)
             {
                 return;
             }
@@ -382,11 +427,12 @@ namespace SpyQuarrelRuntime
             IInteractable previousInteractable = _holdInteractable;
 
             _holdInteractable = null;
-            
+            _holdCollider = null;
+
             _holdTimer = 0f;
-            
+
             HoldProgress = 0f;
-            
+
             _holdInteractionCompleted = false;
 
             if (previousInteractable != null)

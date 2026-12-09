@@ -1,0 +1,33 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/howtopagestyle.uss?fileID=7433441132597879392&amp;guid=a9b90fdb86c817f49b9a32eacbcec4c1&amp;type=3#howtopagestyle"/>
+    <ui:VisualElement name="root" style="flex-grow: 1; width: 100%; height: 100%;">
+        <ui:VisualElement name="main-root" class="root" style="display: flex;">
+            <ui:VisualElement name="top" class="top">
+                <ui:Label text="How To Play: Select Role" name="header-label" picking-mode="Ignore" class="header-label"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="middle" class="middle">
+                <ui:VisualElement name="container" class="container">
+                    <ui:Button text="Spy" name="spy-howto-button" class="select-button"/>
+                    <ui:Label text="-" name="section-label" class="section-label"/>
+                    <ui:Button text="Sniper" name="sniper-howto-button" class="select-button"/>
+                </ui:VisualElement>
+                <ui:Label text="Learn the basics of how to play as the Spy." name="context-label" class="context-label" style="display: flex;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="bottom" class="bottom">
+                <ui:VisualElement name="container" class="bottom-container">
+                    <ui:Button text="&lt; Go Back" name="back-button" class="back-button"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="confirm-root" class="confirm-root confirm-root--hidden">
+            <ui:VisualElement name="main" class="confirm-panel">
+                <ui:Label text="Launch [Role: Sniper] Tutorial?" name="confirm-title" class="confirm-title"/>
+                <ui:Label text="" name="confirm-message" class="confirm-message"/>
+                <ui:VisualElement name="confirm-buttons" class="confirm-buttons">
+                    <ui:Button text="Yes" name="confirm-yes-button" class="confirm-button confirm-button-yes"/>
+                    <ui:Button text="No" name="confirm-no-button" class="confirm-button confirm-button--no confirm-button-no"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

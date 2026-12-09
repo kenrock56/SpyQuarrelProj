@@ -22,6 +22,8 @@ namespace SpyQuarrelRuntime
         
         private OptionCardElement _serverSearchButton;
         
+        private Button _backButton;
+        
         
         protected override void OnInitialize()
         {
@@ -29,10 +31,12 @@ namespace SpyQuarrelRuntime
 
             if (_buttonContainer != null)
             {
+                
+                
                 _startHostButton = new OptionCardElement("Start Host", "Start a game as host", Texture2D.blackTexture);
                 _startClientButton = new OptionCardElement("Start Client", "Start game as a Client", Texture2D.blackTexture);
                 _createSessionButton = new OptionCardElement("Create Session", "Create a Session", Texture2D.blackTexture);
-                _startServerButton = new OptionCardElement("Start Server", "Start a Server /// Quick Join for now", Texture2D.blackTexture);
+                _startServerButton = new OptionCardElement("Quick Join", "Start a Server /// Quick Join for now", Texture2D.blackTexture);
                 _serverSearchButton = new OptionCardElement("Server Search", "Quick Join for a server", Texture2D.blackTexture);
                 
                 _startHostButton.OnClick += StartHost;
@@ -42,17 +46,24 @@ namespace SpyQuarrelRuntime
                 _serverSearchButton.OnClick += OpenServerSearch;
                 
                 //_buttonContainer.Add(_startHostButton);
-                _buttonContainer.Add(_startClientButton);
+                //_buttonContainer.Add(_startClientButton);
                 _buttonContainer.Add(_createSessionButton);
                 _buttonContainer.Add(_startServerButton);
                 _buttonContainer.Add(_serverSearchButton);
             }
+
+            _backButton.RegisterCallback<ClickEvent>(OnBackButtonClicked);
 
             if (Application.isPlaying && NetworkManager.Singleton is not null)
             {
                 NetworkManager.Singleton.OnConnectionEvent += OnConnection;
             }
             //_startHostButton = new OptionCardElement();
+        }
+
+        private void OnBackButtonClicked(ClickEvent evt)
+        {
+            MainUIController?.SwitchPage(MenuPages.StartMenu);
         }
 
         private void OpenServerSearch()
@@ -125,6 +136,7 @@ namespace SpyQuarrelRuntime
 
         private void GetElements()
         {
+            _backButton = _rootElement.Q<Button>("back-button");
             _buttonContainer = _rootElement.Q<VisualElement>("button-container");
         }
 

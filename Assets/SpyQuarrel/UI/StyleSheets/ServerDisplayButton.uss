@@ -1,3 +1,11 @@
+.root {
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
 .container {
     flex-grow: 1;
     flex-direction: row;
@@ -15,19 +23,21 @@
     border-bottom-left-radius: 35px;
     align-items: center;
     padding-left: 20px;
+    padding-right: 20px;
+    overflow: hidden;
+    width: 100%;
 }
 
-.root {
-    flex-grow: 0;
-    width: 100%;
-    min-width: 50%;
-    max-width: 100%;
-    height: 100%;
-    flex-direction: column;
+.content {
+    flex-grow: 1;
+    flex-direction: row;
+    height: 90%;
+    min-width: 0;
 }
 
 .image {
     flex-grow: 0;
+    flex-shrink: 0;
     width: 20%;
     height: 100%;
     border-left-color: rgba(0, 0, 0, 0.67);
@@ -42,4 +52,36 @@
     border-top-right-radius: 5px;
     border-bottom-right-radius: 5px;
     border-bottom-left-radius: 5px;
+}
+
+.text-container {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    height: 100%;
+    justify-content: center;
+    margin-left: 16px;
+}
+
+.label {
+    font-size: 26px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.root:hover > .container {
+    border-left-color: rgb(255, 255, 255);
+    border-right-color: rgb(255, 255, 255);
+    border-top-color: rgb(255, 255, 255);
+    border-bottom-color: rgb(255, 255, 255);
+    transition-duration: 0.2s;
+}
+
+.root:hover > .container > .content > .image {
+    border-left-color: rgb(255, 255, 255);
+    border-right-color: rgb(255, 255, 255);
+    border-top-color: rgb(255, 255, 255);
+    border-bottom-color: rgb(255, 255, 255);
+    transition-duration: 0.2s;
 }

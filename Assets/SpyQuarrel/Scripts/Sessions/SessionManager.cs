@@ -14,7 +14,7 @@ namespace SpyQuarrelRuntime
     [Singleton]
     public class SessionManager : MonoBehaviour
     {
-        
+
         public static SessionManager Instance => Singleton<SessionManager>.Instance;
         public static bool HasInstance => Singleton<SessionManager>.HasInstance;
         
@@ -30,7 +30,7 @@ namespace SpyQuarrelRuntime
             set
             {
                 _currentSession = value;
-                Debug.Log($"Active Session: {_currentSession}");
+                Debug.Log($"Active Session: {_currentSession.Name}");
             }
         }
 
@@ -134,6 +134,8 @@ namespace SpyQuarrelRuntime
             }
 
         }
+
+       
 
         public async Task KickPlayer(string playerId)
         {

@@ -1,8 +1,18 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/ServerSelectStyle.uss?fileID=7433441132597879392&amp;guid=66843a9308782064f96dcc48e05e43ec&amp;type=3#ServerSelectStyle" />
+    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/ServerSelectStyle.uss?fileID=7433441132597879392&amp;guid=66843a9308782064f96dcc48e05e43ec&amp;type=3#ServerSelectStyle"/>
     <ui:VisualElement name="root" class="root">
-        <ui:VisualElement name="container" class="container">
-            <ui:ListView name="server-list" style="flex-grow: 1;" />
+        <ui:VisualElement name="top-container" class="top-container">
+            <ui:Label text="SERVER LIST" name="title-label" class="title-label"/>
+            <ui:TextField placeholder-text="Search by server name or code" name="search-field" class="search-field" style="scale: 1.1 1.1 1.1;"/>
+            <ui:Label text="Codes require an exact, case-sensitive match." name="search-hint" class="hint-label"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="middle-container" class="middle-container">
+            <ui:ListView header-title="" allow-remove="false" allow-add="false" fixed-item-height="260" virtualization-method="FixedHeight" name="server-list" show-border="true" selection-type="None" class="server-list"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="bottom-container" class="bottom-container">
+            <ui:Button text="REFRESH" name="refresh-button" class="server-list-button"/>
+            <ui:Toggle text="Show unavailable servers" name="hide-button" class="server-list-toggle"/>
+            <ui:Button text="CLOSE" name="close-button" class="server-list-button"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

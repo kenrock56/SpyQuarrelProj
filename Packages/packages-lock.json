@@ -1,5 +1,12 @@
 {
   "dependencies": {
+    "com.bertadev.discord-rich-presence": {
+      "version": "https://github.com/BerTaDev/unity-discord-rich-presence.git#v1.0.0",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "1b2defd5206815dc4bedd0fa9203c7f8e9d9e54a"
+    },
     "com.unity.addressables": {
       "version": "2.9.1",
       "depth": 0,

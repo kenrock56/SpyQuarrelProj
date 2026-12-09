@@ -10,6 +10,7 @@ namespace SpyQuarrelRuntime
         protected override string AssetPath => "StartMenu";
         
         private Button _playButton;
+        private Button _howToPlayButton;
         private Button _quitButton;
 
 
@@ -27,6 +28,7 @@ namespace SpyQuarrelRuntime
         private void InitElements()
         {
             _playButton = GetElement<Button>("play-button");
+            _howToPlayButton = GetElement<Button>("how-to-play-button");
             _quitButton = GetElement<Button>("quit-game-button");
         }
 
@@ -37,17 +39,26 @@ namespace SpyQuarrelRuntime
             
             if(_quitButton != null)
                 _quitButton.clicked += OnQuitButtonClicked;
+
+            if (_howToPlayButton != null)
+                _howToPlayButton.clicked += OnHowToButtonClicked;
         }
 
         private void OnPlayButtonClicked()
         {
-            MainUIController.SwitchPage(MenuPages.PlayOptions);
+            MainUIController?.SwitchPage(MenuPages.PlayOptions);
             Debug.Log("Play Button clicked");
         }
 
         private void OnQuitButtonClicked()
         {
             Debug.Log("Quit Button clicked");
+        }
+
+        private void OnHowToButtonClicked()
+        {
+            MainUIController.SwitchPage(MenuPages.HowToPlayPage);
+            Debug.Log("How To Play Button clicked");
         }
     }
 }
