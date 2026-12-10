@@ -29,7 +29,7 @@ namespace SpyQuarrelRuntime
             LocalPlayer = player;
             Debug.Log($"LocalPlayer: {player.name}");
         }
-        
+
         public void SpawnAsRole(PlayerRole role)
         {
             if (NetworkManager.Singleton == null)
@@ -129,16 +129,16 @@ namespace SpyQuarrelRuntime
         {
             Debug.Log(message);
         }
-        
+
         private Vector3 GetRoleSpawn(PlayerRole role)
         {
             var spawnPoints = FindObjectsByType<PlayerSpawnPoint>
-            (
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            )
-            .Where(spawn => spawn.SpawnRole == role)
-            .ToList();
+                (
+                    FindObjectsInactive.Include,
+                    FindObjectsSortMode.None
+                )
+                .Where(spawn => spawn.SpawnRole == role)
+                .ToList();
 
             if (spawnPoints.Count == 0)
             {
@@ -163,5 +163,35 @@ namespace SpyQuarrelRuntime
                 LocalPlayer.Teleport(position);
             }
         }
+
+        [Rpc(SendTo.Server)]
+        public void RequestDamageRpc(NetworkObjectReference reference, float damage, RpcParams rpcParams = default)
+        {
+            if (!IsServer) return;
+            var networkObject = NetworkManager.Singleton.SpawnManager.SpawnedObjects[reference.NetworkObjectId];
+
+            if (networkObject == null)
+            {
+                Debug.LogError($"Cannot get player. Player {reference.NetworkObjectId} is not connected.");
+                return;
+            }
+
+            Debug.Log($"Player {reference.NetworkObjectId} found");
+
+
+            var healthComponent =
+                networkObject.transform.root.GetComponentsInChildren<NetworkHealthComponent>().First();
+
+            if (healthComponent == null)
+            {
+                Debug.LogError($"Cannot get player. HealthComponent is null.");
+                return;
+            }
+
+            healthComponent.BroadcastDamageRpc(damage);
+
+        }
     }
+
+
 }

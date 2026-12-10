@@ -5,13 +5,19 @@ using UnityEngine.InputSystem;
 
 namespace SpyQuarrelRuntime
 {
-    public class SpyCharacter : Player
+    public class SpyCharacter : Player, IDamageable
     {
         public NPCIdenitityProvider NpcIdentityProvider => _provider;
         
         [Header("Disguise Refs")] 
         [SerializeField] private NPCIdenitityProvider _provider;
         [SerializeField] private PlayerDisguise _playerDisguise;
+
+        [Header("Damage Refs")]
+        [SerializeField]private NetworkHealthComponent _healthComponent;
+        public float CurrentHealth => _healthComponent.CurrentHealth;
+        public float MaxHealth => _healthComponent.MaxHealth;
+        
 
         [Header("Network Orientation")]
         [SerializeField] private float _minimumRotationDifference = 0.25f;
@@ -155,6 +161,14 @@ namespace SpyQuarrelRuntime
             
             SetAppearance(newType);
         }
+
+        public void Damage(float amount)
+        {
+            _healthComponent.Damage(amount);
+        }
+
+        public ulong DamageObjectId => _healthComponent.DamageObjectId;
+        public NetworkObject DamageObject => _healthComponent.DamageObject;
 
         protected override void EnableLocalItems()
         {

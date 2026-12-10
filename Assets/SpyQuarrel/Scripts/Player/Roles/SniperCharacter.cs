@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -10,7 +11,12 @@ namespace SpyQuarrelRuntime
 
         private Interactor _interactor;
         
+        private Vector3 _startPos;
+        private Vector3 _endPos;
+        
         public readonly NetworkVariable<SniperLaserData> LaserData = new NetworkVariable<SniperLaserData>(writePerm: NetworkVariableWritePermission.Owner, readPerm:  NetworkVariableReadPermission.Everyone);
+        [SerializeField]private LayerMask _allowedLayers;
+
         protected override void Awake()
         {
             base.Awake();
@@ -45,6 +51,14 @@ namespace SpyQuarrelRuntime
                 SetEndPos(endPos);
                 
                 Debug.DrawLine(startPos, endPos, Color.blue);
+                
+                if (CastRay(startPos, endPos, out var hit))
+                {
+                    if (hit.collider.gameObject != null)
+                    {
+                        Debug.Log($"Sniper Hit: {hit.collider.gameObject.name}");
+                    }
+                }
 
                 var dataStart = startPos.y;
                 
@@ -64,13 +78,79 @@ namespace SpyQuarrelRuntime
             }
         }
 
+        private bool CastRay(Vector3 startPos, Vector3 endPos, out RaycastHit hit)
+        {
+            Debug.Log("Sniper: Casting ray");
+            var ray = new Ray(startPos, endPos - startPos);
+            
+            if (Physics.Raycast(ray, out hit, Mathf.Infinity, _allowedLayers, QueryTriggerInteraction.Collide))
+            {
+                Debug.Log("Sniper: Ray Hit");
+                return true;
+            }
+            Debug.Log("Sniper: No Ray Hit");
+            return false;
+        }
 
+        private bool FindDamageable(GameObject go, out IDamageable damageable)
+        {
+            Debug.Log("Sniper: Looking for damageable");
+            
+            damageable = null;
+            var component = go.transform.root.GetComponentsInChildren<IDamageable>().First();
+            if (component == null)
+            {
+                Debug.Log("Sniper: No IDamageable Found");
+                return false;
+            }
+            
+            Debug.Log("Sniper: IDamageable Found");
+            damageable = component;
+            
+            return true;
+        }
+
+        public void Shoot()
+        {
+            Debug.Log("Sniper: Shoot Triggered");
+            
+            RaycastHit hit;
+
+            if (!CastRay(_startPos, _endPos, out hit))
+            {
+                Debug.Log("Sniper: No Succesfful Cast");
+                return;
+            }
+
+            if (!FindDamageable(hit.collider.gameObject, out IDamageable damageable))
+            {
+                Debug.Log("Sniper: No Succesfful Damagable found");
+                return;
+            }
+            
+            
+            Debug.Log("Sniper:  Succesfful Damage");
+            Debug.Log("Sniper:  Calling Damage");
+
+            if(!GameNetworkManager.HasInstance)return;
+            
+            var netRef = new NetworkObjectReference(damageable.DamageObject);
+            
+            
+            Debug.Log("Sniper Requesting Server for Damage");
+            GameNetworkManager.Instance.RequestDamageRpc(netRef, 10);
+            
+
+        }
+        
         private void SetStartPos(Vector3 pos)
         {
+            _startPos = pos;
             SetPos(0, pos);
         }
         private void SetEndPos(Vector3 pos)
         {
+            _endPos = pos;
             SetPos(1, pos);
         }
 

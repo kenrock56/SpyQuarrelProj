@@ -15,6 +15,7 @@ namespace SpyQuarrelRuntime
         [SerializeField] private Transform _playerRoot;
         [SerializeField] protected bool _networkSuccess = false;
         
+        //private NetworkHealthComponent _networkHealthComponent;
         
         private KinematicSimulationBridge _simulationBridge;
 
@@ -40,6 +41,17 @@ namespace SpyQuarrelRuntime
             if (_inputController == null)
                 TryGetComponent(out _inputController);
 
+            // if (_networkHealthComponent == null)
+            // {
+            //     if (TryGetComponent(out _networkHealthComponent))
+            //     {
+            //         Debug.Log($"Network Health Component Found: {_networkHealthComponent}");
+            //     }
+            //     
+            //     Debug.LogError("Network Health Component Not Found");
+            // }
+            
+            
             _simulationBridge = KinematicSimulationBridge.Instance;
 
             if (_character != null)
@@ -167,7 +179,7 @@ namespace SpyQuarrelRuntime
                 {
                     if (hit.point == Vector3.zero)
                         return;
-                    TeleportCheat(hit.point);
+                    //TeleportCheat(hit.point);
                     //Teleport(hit.point);
                 }
             }

@@ -475,6 +475,7 @@ GameObject:
   - component: {fileID: 2010483744839859174}
   - component: {fileID: 7544982639399460218}
   - component: {fileID: 3489075128166846139}
+  - component: {fileID: 6554857034489528020}
   m_Layer: 0
   m_Name: SpyCharacter 1
   m_TagString: Untagged
@@ -599,6 +600,7 @@ MonoBehaviour:
     _bufferSize: 1024
   _provider: {fileID: 1319377497183581525}
   _playerDisguise: {fileID: 3193604553710358094}
+  _healthComponent: {fileID: 6554857034489528020}
   _minimumRotationDifference: 0.25
   _maximumUpdatesPerSecond: 20
   _interactUI: {fileID: 0}
@@ -621,6 +623,21 @@ MonoBehaviour:
   _canInteract: 1
   _interactRange: 10
   _inputController: {fileID: 1017511270945477725}
+--- !u!114 &6554857034489528020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5809524054673744692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 638f8e16b7b5f4342a1b672d80273c5f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpyQuarrelRuntime::SpyQuarrelRuntime.NetworkHealthComponent
+  ShowTopMostFoldoutHeaderGroup: 1
+  _currentHealth: 0
+  _maxHealth: 0
 --- !u!1 &5963620184998747989
 GameObject:
   m_ObjectHideFlags: 0

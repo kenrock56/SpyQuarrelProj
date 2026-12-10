@@ -45,8 +45,8 @@ namespace SpyQuarrelRuntime
                 _startServerButton.OnClick += QuickJoinSession;
                 _serverSearchButton.OnClick += OpenServerSearch;
                 
-                //_buttonContainer.Add(_startHostButton);
-                //_buttonContainer.Add(_startClientButton);
+                _buttonContainer.Add(_startHostButton);
+                _buttonContainer.Add(_startClientButton);
                 _buttonContainer.Add(_createSessionButton);
                 _buttonContainer.Add(_startServerButton);
                 _buttonContainer.Add(_serverSearchButton);

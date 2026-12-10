@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace SpyQuarrelRuntime
@@ -23,6 +24,7 @@ namespace SpyQuarrelRuntime
         [Header("World Space Interaction UI")]
         [SerializeField] private GameObject _worldSpaceInteractPrefab;
         [SerializeField] private GameObject _worldSpaceInteractInstance;
+        private WorldSpaceInteractController _worldSpaceInteractController;
 
         [Header("Interaction")]
         [SerializeField] private bool _canInteract = true;
@@ -117,7 +119,18 @@ namespace SpyQuarrelRuntime
 
             _worldSpaceInteractInstance =
                 Instantiate(_worldSpaceInteractPrefab);
+            
+            _worldSpaceInteractController = _worldSpaceInteractInstance.GetComponentsInChildren<WorldSpaceInteractController>().First();
 
+            if (!_worldSpaceInteractController)
+            {
+                Debug.LogWarning("Cannot find world-space interaction controller component.");
+            }
+            else
+            {
+                Debug.Log("World-space interaction controller component found.");
+            }
+            
             _worldSpaceInteractInstance.SetActive(false);
         }
 
@@ -222,7 +235,7 @@ namespace SpyQuarrelRuntime
                 return;
             }
 
-            // While a hold is progressing, keep the UI on the held object even if we look away.
+            // while interacting, keep the ui on even when looking away
             IInteractable uiTarget =
                 _holdInteractable != null && !_holdInteractionCompleted
                     ? _holdInteractable
@@ -338,6 +351,8 @@ namespace SpyQuarrelRuntime
             _holdTimer += Time.deltaTime;
 
             HoldProgress = Mathf.Clamp01(_holdTimer / holdDuration);
+            
+            _worldSpaceInteractController.UpdateProgress(HoldProgress);
 
             OnHoldProgressChanged?.Invoke(_holdInteractable, HoldProgress);
 
@@ -432,6 +447,8 @@ namespace SpyQuarrelRuntime
             _holdTimer = 0f;
 
             HoldProgress = 0f;
+            
+            _worldSpaceInteractController.UpdateProgress(1f);
 
             _holdInteractionCompleted = false;
 
