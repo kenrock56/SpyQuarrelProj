@@ -1,178 +1,193 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
-using SpyQuarrelRuntime;
-using Unity.Properties;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-
-public abstract class UxmlView : VisualElement
+namespace SpyQuarrelRuntime
 {
-    protected abstract string AssetPath { get; }
-    
-    protected VisualTreeAsset DisplayAsset { get; private set; }
-
-    public bool IsInitialized { get; private set; }
-    public bool IsLoading { get; private set; }
-
-    public VisualElement RootElement => _rootElement;
-    protected VisualElement _rootElement;
-
-    protected UxmlView()
+    public abstract class UxmlView : VisualElement
     {
-        RegisterCallback<AttachToPanelEvent>(OnAttachToPanel);
-        RegisterCallback<DetachFromPanelEvent>(OnDetachFromPanel);
-    }
+        protected abstract string AssetPath { get; }
 
-    private async void OnAttachToPanel(AttachToPanelEvent evt)
-    {
-        await InitializeAsync();
-    }
+        protected VisualTreeAsset DisplayAsset { get; private set; }
 
-    private void OnDetachFromPanel(DetachFromPanelEvent evt)
-    {
-        OnDispose();
-    }
+        public bool IsInitialized { get; private set; }
+        public bool IsLoading { get; private set; }
 
-    public async Task InitializeAsync()
-    {
-        if (IsInitialized || IsLoading)
-            return;
+        public VisualElement RootElement => _rootElement;
+        protected VisualElement _rootElement;
 
-        IsLoading = true;
-
-        try
+        protected UxmlView()
         {
-            DisplayAsset = await AssetLoader.Get<VisualTreeAsset>(AssetPath);
+            RegisterCallback<AttachToPanelEvent>(OnAttachToPanel);
+            RegisterCallback<DetachFromPanelEvent>(OnDetachFromPanel);
+        }
+
+        private async void OnAttachToPanel(AttachToPanelEvent evt)
+        {
+            await InitializeAsync();
+        }
+
+        private void OnDetachFromPanel(DetachFromPanelEvent evt)
+        {
+            if (!IsInitialized)return;
             
-            if (DisplayAsset == null)
-            {
-                Debug.LogError($"Failed to load VisualTreeAsset at path: {AssetPath}");
+            OnDispose();
+            IsInitialized = false;
+        }
+
+        public async Task InitializeAsync()
+        {
+            if (IsInitialized || IsLoading)
                 return;
-            }
 
-            Clear();
+            IsLoading = true;
 
-            TemplateContainer root = DisplayAsset.CloneTree();
-
-            VisualElement rootToAdd = GetBaseElement(root);
-
-            if (rootToAdd != null)
+            try
             {
-                for (int i = 0; i < root.styleSheets.count; i++)
-                    rootToAdd.styleSheets.Add(root.styleSheets[i]);
+                DisplayAsset = await AssetLoader.Get<VisualTreeAsset>(AssetPath);
 
-                Debug.Log($"{this.GetType().Name} Successfully loaded based at {Time.time}");
+                if (DisplayAsset == null)
+                {
+                    Debug.LogError($"{GetType().Name}: Failed to load VisualTreeAsset at path: {AssetPath}");
+                    return;
+                }
+
+                Clear();
+
+                TemplateContainer root = DisplayAsset.CloneTree();
+
+                VisualElement rootToAdd = GetBaseElement(root);
+
+                if (rootToAdd != null)
+                {
+                    for (int i = 0; i < root.styleSheets.count; i++)
+                        rootToAdd.styleSheets.Add(root.styleSheets[i]);
+                }
+                else
+                {
+                    Debug.Log($"{GetType().Name}: Failed to find base element, defaulting to root");
+                    rootToAdd = root;
+                }
+
+                _rootElement = rootToAdd;
+
+                Add(rootToAdd);
+
+                OnInitialize();
+
+                IsInitialized = true;
             }
-            else
+            catch (Exception exception)
             {
-                Debug.Log("Failed to load based, defaulting to root");
-                rootToAdd = root;
+                Debug.LogException(exception);
             }
-            
-            _rootElement = rootToAdd;
-            
-            Add(rootToAdd);
-
-            Debug.Log($"Calling On Initialize for {this.GetType().Name} at {Time.time}");
-            OnInitialize();
-
-            IsInitialized = true;
+            finally
+            {
+                IsLoading = false;
+            }
         }
-        catch (Exception exception)
+
+        /// <summary>
+        /// Waits until the view has loaded its UXML, false if it timed out or was cancelled.
+        /// </summary>
+        public async Awaitable<bool> WaitForInit(float timeout = 2f, CancellationToken token = default)
         {
-            Debug.LogException(exception);
+            float endTime = Time.realtimeSinceStartup + timeout;
+
+            while (!IsInitialized)
+            {
+                if (token.IsCancellationRequested)
+                    return false;
+
+                if (Time.realtimeSinceStartup >= endTime)
+                {
+                    Debug.LogError($"{GetType().Name}: Timed out waiting to initialize");
+                    return false;
+                }
+
+                await Awaitable.NextFrameAsync(token);
+            }
+
+            return true;
         }
-        finally
+
+        protected virtual VisualElement GetBaseElement(VisualElement root)
         {
-            IsLoading = false;
+            return root.Q<VisualElement>("root");
+        }
+
+        protected virtual void OnInitialize()
+        {
+        }
+
+        protected virtual void OnDispose()
+        {
+        }
+
+        protected T GetElement<T>(string elementName) where T : VisualElement
+        {
+            var ele = this.Q<T>(elementName);
+
+            if (ele == null)
+                Debug.LogError($"{GetType().Name}: Failed to find element: {elementName}");
+
+            return ele;
+        }
+
+        public void Show()
+        {
+            style.display = DisplayStyle.Flex;
+        }
+
+        public void Hide()
+        {
+            style.display = DisplayStyle.None;
+        }
+
+        public void SetVisible(bool visible)
+        {
+            style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        public virtual void OnElementOpen(){}
+    }
+
+    public abstract class PageView : UxmlView
+    {
+        protected PageView()
+        {
+            style.position = Position.Relative;
+            style.left = 0;
+            style.top = 0;
+            style.right = 0;
+            style.bottom = 0;
+
+            style.minWidth = Length.Percent(100);
+            style.minHeight = Length.Percent(100);
+
+            style.width = Length.Percent(100);
+            style.height = Length.Percent(100);
+
+            style.flexGrow = 1f;
+            style.flexShrink = 1f;
         }
     }
 
-    protected virtual VisualElement GetBaseElement(VisualElement root)
+    public abstract class MenuPageView : PageView, IBindablePageElement
     {
-        return root.Q<VisualElement>("root");
-    }
+        public abstract MenuPages MenuPageDefinition { get; }
+        public MainUIController MainUIController => _mainUIController;
+        private MainUIController _mainUIController;
 
-    protected virtual void OnInitialize()
-    {
-    }
+        protected MenuPageView() : base()
+        {
+        }
 
-    protected virtual void OnDispose()
-    {
-    }
-
-    protected T GetElement<T>(string elementName) where T : VisualElement
-    {
-        var ele = this.Q<T>(elementName);
-        
-        if (ele == null)
-            Debug.LogError($"Failed to find element: {elementName}");
-        
-        return this.Q<T>(elementName);
-    }
-    
-    
-    public void Show()
-    {
-        style.display = DisplayStyle.Flex;
-    }
-
-    public void Hide()
-    {
-        style.display = DisplayStyle.None;
-    }
-
-    public void SetVisible(bool visible)
-    {
-        style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-    }
-
-    public virtual void OnElementOpen(){}
-
-}
-
-public abstract class PageView : UxmlView
-{
-    
-    
-    protected PageView()
-    {
-        Debug.Log($"{this.GetType().Name} Constructor called at {Time.time}");
-        
-        style.position = Position.Relative;
-        style.left = 0;
-        style.top = 0;
-        style.right = 0;
-        style.bottom = 0;
-
-        style.minWidth = Length.Percent(100);
-        style.minHeight = Length.Percent(100);
-        
-        style.width = Length.Percent(100);
-        style.height = Length.Percent(100);
-
-        style.flexGrow = 1f;
-        style.flexShrink = 1f;
-        
-        Debug.Log($"{this.GetType().Name}  Constructor finished at {Time.time}");
-    }
-    
-}
-public abstract class MenuPageView : PageView, IBindablePageElement
-{
-    public abstract MenuPages MenuPageDefinition { get; }
-    public MainUIController MainUIController => _mainUIController;
-    private MainUIController _mainUIController;
-    
-    protected MenuPageView() : base()
-    {
-
-    }
-
-    public void BindToController(MainUIController controller)
-    {
-        _mainUIController = controller;
+        public void BindToController(MainUIController controller)
+        {
+            _mainUIController = controller;
+        }
     }
 }
-

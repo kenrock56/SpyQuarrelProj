@@ -2,7 +2,8 @@
     "name": "SpyQuarrelEditor",
     "rootNamespace": "",
     "references": [
-        "GUID:057726dc5b6b5d742b5a67d7a08d9b40"
+        "GUID:057726dc5b6b5d742b5a67d7a08d9b40",
+        "GUID:1491147abca9d7d4bb7105af628b223e"
     ],
     "includePlatforms": [
         "Editor"

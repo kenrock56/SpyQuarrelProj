@@ -46,14 +46,29 @@ namespace SpyQuarrelRuntime
 
         void Awake()
         {
+            if (_firstPersonCamera != null && _thirdPersonCamera != null)return;
+
+            // Include inactive, SetCameraMode switches cameras by turning their GameObjects on and off
+            var cams = FindObjectsByType<CinemachineCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
             if (_firstPersonCamera == null)
             {
-                _firstPersonCamera = FindObjectsByType<CinemachineCamera>(sortMode: FindObjectsSortMode.None).First(cam => cam.gameObject.CompareTag(FIRST_PERSON));
+                _firstPersonCamera = cams.FirstOrDefault(cam => cam.gameObject.CompareTag(FIRST_PERSON));
+
+                if (_firstPersonCamera == null)
+                {
+                    Debug.LogError($"[PlayerCamera] No CinemachineCamera tagged '{FIRST_PERSON}' found.", this);
+                }
             }
 
             if (_thirdPersonCamera == null)
             {
-               _thirdPersonCamera = FindObjectsByType<CinemachineCamera>(sortMode: FindObjectsSortMode.None).First(cam => cam.gameObject.CompareTag(THIRD_PERSON));
+                _thirdPersonCamera = cams.FirstOrDefault(cam => cam.gameObject.CompareTag(THIRD_PERSON));
+
+                if (_thirdPersonCamera == null)
+                {
+                    Debug.LogError($"[PlayerCamera] No CinemachineCamera tagged '{THIRD_PERSON}' found.", this);
+                }
             }
         }
         

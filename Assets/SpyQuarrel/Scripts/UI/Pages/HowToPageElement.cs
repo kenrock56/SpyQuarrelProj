@@ -52,7 +52,7 @@ namespace SpyQuarrelRuntime
             _mainRoot = GetElement<VisualElement>("main-root");
             _confirmRoot = GetElement<VisualElement>("confirm-root");
             
-            _mainContainer = _mainRoot.Q<VisualElement>("container");
+            _mainContainer = _mainRoot?.Q<VisualElement>("container");
 
             if (_mainContainer != null)
             {
@@ -107,7 +107,7 @@ namespace SpyQuarrelRuntime
 
         private void OnHowToButtonPointerOver(PointerOverEvent evt)
         {
-            if (evt.target is not VisualElement button)
+            if (evt.currentTarget is not VisualElement button)
             {
                 Debug.LogError("No Valid Target");
                 return;
@@ -116,15 +116,13 @@ namespace SpyQuarrelRuntime
             if (IsSpyButton(button))
             {
                 SetContextVisibility(true);
-                _contextLabel.text = "Learn the basics of the [Spy] Role";
-                _sectionLabel.text = "<";
+                SetContextText("<", "Learn the basics of the [Spy] Role");
                 
             }
             else if (IsSniperButton(button))
             {
                 SetContextVisibility(true);
-                _contextLabel.text = "Learn the basics of the [Sniper] Role";
-                _sectionLabel.text = ">";
+                SetContextText(">", "Learn the basics of the [Sniper] Role");
             }
             
         }
@@ -142,14 +140,22 @@ namespace SpyQuarrelRuntime
         
         private void SetContextVisibility(bool show)
         {
+            if(_contextLabel == null)return;
+
             var visibility = show ? Visibility.Visible : Visibility.Hidden;
             
             _contextLabel.style.visibility = visibility;
         }
 
+        private void SetContextText(string section, string context)
+        {
+            if (_sectionLabel != null) _sectionLabel.text = section;
+            if (_contextLabel != null) _contextLabel.text = context;
+        }
+
         private void OnHowToButtonPointerLeave(PointerLeaveEvent evt)
         {
-            if (evt.target is not VisualElement button)
+            if (evt.currentTarget is not VisualElement button)
             {
                 Debug.LogError("No Valid Target");
                 return;
@@ -158,8 +164,7 @@ namespace SpyQuarrelRuntime
             if (IsSpyButton(button) || IsSniperButton(button))
             {
                 SetContextVisibility(false);
-                _sectionLabel.text = "-";
-                _contextLabel.text = "-";
+                SetContextText("-", "-");
             }
         }
 
@@ -167,18 +172,20 @@ namespace SpyQuarrelRuntime
         {
             if(button == null)return false;
             
-            return button.Equals(_howToSpyButton) || button == _howToSpyButton;
+            return button == _howToSpyButton;
         }
 
         private bool IsSniperButton(VisualElement button)
         {
             if(button == null)return false;
             
-            return button.Equals(_howToSniperButton) || button == _howToSniperButton;
+            return button == _howToSniperButton;
         }
 
         private void SetConfirmStatus(bool show)
         {
+            if(_confirmRoot == null)return;
+
             if (show)
             {
                 _confirmRoot.RemoveFromClassList(HiddenStyle);
@@ -191,12 +198,14 @@ namespace SpyQuarrelRuntime
 
         private void UpdateConfirmMessage(string message)
         {
+            if(_confirmTitle == null)return;
+
             _confirmTitle.text = message;
         }
 
         private void HandleButtonPress(ClickEvent evt)
         {
-            if (evt.target is not VisualElement button)
+            if (evt.currentTarget is not VisualElement button)
             {
                 Debug.LogError("No Valid Target for button press");
                 return;
@@ -219,7 +228,7 @@ namespace SpyQuarrelRuntime
 
         private void HandleNoButtonPress(ClickEvent evt)
         {
-            if (evt.target is not VisualElement button)return;
+            if (evt.currentTarget is not VisualElement button)return;
             if(button != _confirmNoButton)return;
             
             SetConfirmStatus(false);
@@ -227,7 +236,7 @@ namespace SpyQuarrelRuntime
 
         private void HandleYesButtonPress(ClickEvent evt)
         {
-            if (evt.target is not VisualElement button)return;
+            if (evt.currentTarget is not VisualElement button)return;
             if(button != _confirmYesButton)return;
             
             SetConfirmStatus(false);

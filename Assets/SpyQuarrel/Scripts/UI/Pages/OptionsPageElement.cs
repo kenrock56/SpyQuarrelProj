@@ -23,6 +23,8 @@ namespace SpyQuarrelRuntime
         private OptionCardElement _serverSearchButton;
         
         private Button _backButton;
+
+        private bool _isListeningForConnection;
         
         
         protected override void OnInitialize()
@@ -52,13 +54,26 @@ namespace SpyQuarrelRuntime
                 _buttonContainer.Add(_serverSearchButton);
             }
 
-            _backButton.RegisterCallback<ClickEvent>(OnBackButtonClicked);
+            _backButton?.RegisterCallback<ClickEvent>(OnBackButtonClicked);
 
-            if (Application.isPlaying && NetworkManager.Singleton is not null)
-            {
-                NetworkManager.Singleton.OnConnectionEvent += OnConnection;
-            }
-            //_startHostButton = new OptionCardElement();
+            ListenForConnection();
+        }
+
+        public override void OnElementOpen()
+        {
+            base.OnElementOpen();
+
+            // NetworkManager may not have been awake yet when this page first loaded
+            ListenForConnection();
+        }
+
+        private void ListenForConnection()
+        {
+            if(_isListeningForConnection)return;
+            if(!Application.isPlaying || NetworkManager.Singleton == null)return;
+
+            NetworkManager.Singleton.OnConnectionEvent += OnConnection;
+            _isListeningForConnection = true;
         }
 
         private void OnBackButtonClicked(ClickEvent evt)
@@ -68,7 +83,7 @@ namespace SpyQuarrelRuntime
 
         private void OpenServerSearch()
         {
-            MainUIController.SwitchPage(MenuPages.ServerSelect);
+            MainUIController?.SwitchPage(MenuPages.ServerSelect);
         }
 
 
@@ -92,11 +107,11 @@ namespace SpyQuarrelRuntime
 
         private void OnConnection(NetworkManager netman, ConnectionEventData connectionEventData)
         {
-            var success = connectionEventData.EventType == ConnectionEvent.ClientConnected && connectionEventData.ClientId == NetworkManager.Singleton.LocalClientId; ;
+            var success = connectionEventData.EventType == ConnectionEvent.ClientConnected && connectionEventData.ClientId == netman.LocalClientId;
 
             if (success)
             {
-                MainUIController.SwitchPage(MenuPages.RoleSelect);
+                MainUIController?.SwitchPage(MenuPages.Lobby);
             }
         }
 
@@ -123,6 +138,8 @@ namespace SpyQuarrelRuntime
             if(!Application.isPlaying)return;
             if(NetworkManager.Singleton == null)return;
             
+            if(!SessionManager.HasInstance)return;
+            
             SessionManager.Instance.StartSessionAsHost();
         }
         
@@ -131,13 +148,15 @@ namespace SpyQuarrelRuntime
             if(!Application.isPlaying)return;
             if(NetworkManager.Singleton == null)return;
             
+            if(!SessionManager.HasInstance)return;
+            
             SessionManager.Instance.QuickJoinSession();
         }
 
         private void GetElements()
         {
-            _backButton = _rootElement.Q<Button>("back-button");
-            _buttonContainer = _rootElement.Q<VisualElement>("button-container");
+            _backButton = GetElement<Button>("back-button");
+            _buttonContainer = GetElement<VisualElement>("button-container");
         }
 
         protected override VisualElement GetBaseElement(VisualElement root)
@@ -151,11 +170,20 @@ namespace SpyQuarrelRuntime
                 _startHostButton.OnClick -= StartHost;
             if(_startClientButton != null)
                 _startClientButton.OnClick -= StartClient;
+            if(_createSessionButton != null)
+                _createSessionButton.OnClick -= StartSession;
+            if(_startServerButton != null)
+                _startServerButton.OnClick -= QuickJoinSession;
+            if(_serverSearchButton != null)
+                _serverSearchButton.OnClick -= OpenServerSearch;
             
-            if (Application.isPlaying && NetworkManager.Singleton is not null)
+            // Was += here, which subscribed a second time instead of unsubscribing
+            if (_isListeningForConnection && NetworkManager.Singleton != null)
             {
-                NetworkManager.Singleton.OnConnectionEvent += OnConnection;
+                NetworkManager.Singleton.OnConnectionEvent -= OnConnection;
             }
+
+            _isListeningForConnection = false;
         }
     }
 }

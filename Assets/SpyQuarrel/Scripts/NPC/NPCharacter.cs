@@ -6,8 +6,14 @@ using Random = UnityEngine.Random;
 
 namespace SpyQuarrelRuntime
 {
-    public class NPCharacter : NetworkBehaviour, IAnimatorContext, IInteractable
+    public class NPCharacter : NetworkBehaviour, IAnimatorContext, IInteractable, IDamageable
     {
+        [Header("Damage Refs")]
+        [SerializeField]private NetworkHealthComponent _healthComponent;
+        public float CurrentHealth => _healthComponent != null ? _healthComponent.CurrentHealth : 0f;
+        public float MaxHealth => _healthComponent != null ? _healthComponent.MaxHealth : 0f;
+
+
         public PlayerRole RequiredRole { get; set; } = PlayerRole.None;
         [field:SerializeField]public Transform UIAnchorPoint { get; set; }
         public bool HoldInteraction { get; private set; } = true;
@@ -26,6 +32,21 @@ namespace SpyQuarrelRuntime
         [SerializeField, Min(1)] private int _randomDestinationAttempts = 5;
 
         private int _currentPatrolIndex;
+
+        [Header("Route Switching")]
+        [Tooltip("Full loops of a route (min, max) before the NPC considers moving to a nearby route")]
+        [SerializeField] private Vector2Int _loopsBeforeRouteChange = new Vector2Int(2, 4);
+        [SerializeField, Range(0f, 1f)] private float _routeChangeChance = 0.6f;
+
+        private int _pointsReachedThisLoop;
+        private int _completedLoops;
+        private int _loopsUntilRouteChange;
+
+        // Route this NPC is counted on in PatrolManager (server only)
+        private PatrolRoute _occupiedRoute;
+
+        public PatrolRoute CurrentRoute => _patrolRoute;
+        public bool IsPatrolling => _isUsingPatrol && _patrolRoute != null;
         private bool _hasDestinationOverride;
 
         [Header("References")]
@@ -75,6 +96,9 @@ namespace SpyQuarrelRuntime
 
         public Vector3 ForwardDirection => transform.forward;
 
+        // NavMeshAgent path calls (ResetPath, SetPath, remainingDistance) error unless the agent is on a NavMesh
+        private bool IsAgentReady => _agent != null && _agent.enabled && _agent.isOnNavMesh;
+
         private void Awake()
         {
             InitComponents();
@@ -91,6 +115,11 @@ namespace SpyQuarrelRuntime
             if (_identityProvider == null)
             {
                 _identityProvider = transform.root.GetComponentInChildren<NPCIdenitityProvider>(true);
+            }
+
+            if (_healthComponent == null)
+            {
+                _healthComponent = transform.root.GetComponentInChildren<NetworkHealthComponent>(true);
             }
 
             if (_agent != null)
@@ -117,6 +146,11 @@ namespace SpyQuarrelRuntime
 
             _networkAppearance.OnValueChanged += OnNetworkAppearanceChanged;
 
+            if (_healthComponent == null)
+            {
+                Debug.LogError("[NPCharacter] NetworkHealthComponent reference is missing.", this);
+            }
+
             if (_agent == null)
             {
                 Debug.LogError("[NPCharacter] NavMeshAgent reference is missing.", this);
@@ -129,16 +163,16 @@ namespace SpyQuarrelRuntime
             {
                 _agent.enabled = true;
 
+                TryPlaceAgentOnNavMesh();
+
                 if (_identityProvider != null)
                 {
                     _networkAppearance.Value = _identityProvider.NpcIdentityType;
                 }
 
-                if (_isUsingPatrol)
-                {
-                    SetInitialPatrolIndex();
-                    ChooseNewDestination();
-                }
+                // NPCs stand idle until gameplay tells them to patrol (see BeginPatrol / GameplayManager)
+                _isUsingPatrol = false;
+                _hasDestinationOverride = false;
 
                 SendSnapshotImmediately();
             }
@@ -157,6 +191,11 @@ namespace SpyQuarrelRuntime
         {
             _networkAppearance.OnValueChanged -= OnNetworkAppearanceChanged;
 
+            if (IsServer)
+            {
+                SetOccupiedRoute(null);
+            }
+
             base.OnNetworkDespawn();
         }
 
@@ -167,14 +206,48 @@ namespace SpyQuarrelRuntime
 
             if (IsServer)
             {
-                TurnAgent(_agent.desiredVelocity);
-                UpdateServerMovement();
+                if (IsAgentReady)
+                {
+                    TurnAgent(_agent.desiredVelocity);
+                    UpdateServerMovement();
+                }
                 _identityProvider?.UpdateLocal();
             }
             else
             {
                 _identityProvider?.UpdateRemote();
             }
+        }
+
+        private bool TryPlaceAgentOnNavMesh()
+        {
+            if (_agent == null || !_agent.enabled)
+                return false;
+
+            if (_agent.isOnNavMesh)
+                return true;
+
+            if (!NavMesh.SamplePosition(
+                    transform.position,
+                    out NavMeshHit hit,
+                    _navMeshSampleRadius,
+                    NavMesh.AllAreas))
+            {
+                Debug.LogWarning(
+                    $"[NPCharacter] No NavMesh found within {_navMeshSampleRadius} of {transform.position}.",
+                    this
+                );
+
+                return false;
+            }
+
+            if (!_agent.Warp(hit.position))
+            {
+                Debug.LogWarning("[NPCharacter] Could not warp agent onto the NavMesh.", this);
+                return false;
+            }
+
+            return true;
         }
 
         private void TurnAgent(Vector3 direction)
@@ -244,13 +317,120 @@ namespace SpyQuarrelRuntime
 
             _patrolRoute = route;
             _currentPatrolIndex = 0;
+            ResetLoopCounters();
 
             if (_patrolRoute == null || _patrolRoute.PatrolPoints == null || _patrolRoute.PatrolPoints.Length == 0)
             {
+                SetOccupiedRoute(null);
                 return;
             }
 
+            SetOccupiedRoute(_patrolRoute);
             StartPatrolServer();
+        }
+
+        /// <summary>
+        /// Server only. Attaches the NPC to the best nearby route and starts walking it.
+        /// Called by GameplayManager when gameplay starts, and when an NPC finishes an interaction.
+        /// </summary>
+        public void BeginPatrol()
+        {
+            if (!IsServer || !IsSpawned)
+                return;
+
+            if (!PatrolManager.HasInstance)
+            {
+                Debug.LogWarning("[NPCharacter] PatrolManager instance is missing.", this);
+                return;
+            }
+
+            if (!PatrolManager.Instance.TryGetStartingRoute(transform.position, out PatrolRoute route))
+            {
+                Debug.LogWarning("[NPCharacter] No patrol route to join.", this);
+                return;
+            }
+
+            SetUpdateRotation(false);
+            SetRoute(route);
+        }
+
+        /// <summary>
+        /// Server only. Stops patrolling and leaves the current route.
+        /// </summary>
+        public void EndPatrol()
+        {
+            if (!IsServer || !IsSpawned)
+                return;
+
+            StopPatrolServer();
+            SetOccupiedRoute(null);
+        }
+
+        private void SetOccupiedRoute(PatrolRoute route)
+        {
+            if (_occupiedRoute == route)return;
+
+            if (PatrolManager.HasInstance)
+            {
+                PatrolManager.Instance.RemoveOccupant(_occupiedRoute);
+                PatrolManager.Instance.AddOccupant(route);
+            }
+
+            _occupiedRoute = route;
+        }
+
+        private void ResetLoopCounters()
+        {
+            _pointsReachedThisLoop = 0;
+            _completedLoops = 0;
+
+            int min = Mathf.Max(1, _loopsBeforeRouteChange.x);
+            int max = Mathf.Max(min, _loopsBeforeRouteChange.y);
+            _loopsUntilRouteChange = Random.Range(min, max + 1);
+        }
+
+        private void OnPatrolPointReached()
+        {
+            int pointCount = _patrolRoute != null && _patrolRoute.PatrolPoints != null
+                ? _patrolRoute.PatrolPoints.Length
+                : 0;
+
+            _pointsReachedThisLoop++;
+
+            if (pointCount > 0 && _pointsReachedThisLoop >= pointCount)
+            {
+                _pointsReachedThisLoop = 0;
+                _completedLoops++;
+
+                if (TryChangeRoute())
+                    return;
+            }
+
+            ChooseNewDestination();
+        }
+
+        private bool TryChangeRoute()
+        {
+            if (_completedLoops < _loopsUntilRouteChange)
+                return false;
+
+            // Roll again after another few loops whether or not we move
+            int min = Mathf.Max(1, _loopsBeforeRouteChange.x);
+            int max = Mathf.Max(min, _loopsBeforeRouteChange.y);
+            _completedLoops = 0;
+            _loopsUntilRouteChange = Random.Range(min, max + 1);
+
+            if (Random.value > _routeChangeChance)
+                return false;
+
+            if (!PatrolManager.HasInstance)
+                return false;
+
+            if (!PatrolManager.Instance.TryGetNearbyRoute(_patrolRoute, transform.position, out PatrolRoute nextRoute))
+                return false;
+
+            SetRoute(nextRoute);
+            return true;
         }
 
         public void SetAppearance(NpcType identity)
@@ -339,7 +519,7 @@ namespace SpyQuarrelRuntime
             else if (_isUsingPatrol &&
                      (reachedDestination || hasNoPath))
             {
-                ChooseNewDestination();
+                OnPatrolPointReached();
             }
 
             if (Time.time < _nextStateTime)
@@ -442,6 +622,16 @@ namespace SpyQuarrelRuntime
             Debug.Log("OnInteractExit");
         }
 
+        public void Damage(float amount)
+        {
+            if(_healthComponent == null)return;
+
+            _healthComponent.Damage(amount);
+        }
+
+        public ulong DamageObjectId => _healthComponent != null ? _healthComponent.DamageObjectId : 0;
+        public NetworkObject DamageObject => _healthComponent != null ? _healthComponent.DamageObject : null;
+
         public void Interact(Interactor interactor)
         {
             if (interactor == null)
@@ -480,8 +670,7 @@ namespace SpyQuarrelRuntime
         private void StartPatrolServer()
         {
             if (!IsServer ||
-                _agent == null ||
-                !_agent.enabled)
+                !IsAgentReady)
             {
                 return;
             }
@@ -514,8 +703,7 @@ namespace SpyQuarrelRuntime
         private void StopPatrolServer()
         {
             if (!IsServer ||
-                _agent == null ||
-                !_agent.enabled)
+                !IsAgentReady)
             {
                 return;
             }
@@ -530,8 +718,7 @@ namespace SpyQuarrelRuntime
             Vector3 destination)
         {
             if (!IsServer ||
-                _agent == null ||
-                !_agent.enabled)
+                !IsAgentReady)
             {
                 return;
             }
@@ -547,8 +734,7 @@ namespace SpyQuarrelRuntime
         private void SetRandomDestinationOverride()
         {
             if (!IsServer ||
-                _agent == null ||
-                !_agent.enabled)
+                !IsAgentReady)
             {
                 return;
             }
@@ -565,8 +751,7 @@ namespace SpyQuarrelRuntime
         {
             if (!IsServer ||
                 !_isUsingPatrol ||
-                _agent == null ||
-                !_agent.enabled)
+                !IsAgentReady)
             {
                 return;
             }
@@ -632,8 +817,7 @@ namespace SpyQuarrelRuntime
         private bool TrySetRandomDestination()
         {
             if (!IsServer ||
-                _agent == null ||
-                !_agent.enabled)
+                !IsAgentReady)
             {
                 return false;
             }
@@ -678,8 +862,7 @@ namespace SpyQuarrelRuntime
             Vector3 requestedPosition)
         {
             if (!IsServer ||
-                _agent == null ||
-                !_agent.enabled)
+                !IsAgentReady)
             {
                 return false;
             }

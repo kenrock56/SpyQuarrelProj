@@ -1,0 +1,100 @@
+/* ---------- Panel ---------- */
+
+.lobby-panel {
+    width: 49%;
+    margin-left: 40px;
+    justify-content: flex-start;
+    align-items: flex-start;
+}
+
+/* ---------- Text ---------- */
+
+.lobby-label {
+    color: white;
+    font-size: 40px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+.lobby-label--status {
+    font-size: 26px;
+    -unity-font-style: italic;
+    color: rgb(200, 200, 200);
+}
+
+/* ---------- Role switch (Sniper = red, left / Spy = blue, right) ---------- */
+
+.role-switch-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 16px;
+}
+
+.role-label {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(120, 120, 120);
+    transition-property: color, scale;
+    transition-duration: 0.15s;
+}
+
+.role-label--sniper.role-label--active {
+    color: rgb(230, 60, 60);
+    scale: 1.1 1.1;
+}
+
+.role-label--spy.role-label--active {
+    color: rgb(60, 120, 230);
+    scale: 1.1 1.1;
+}
+
+.role-switch {
+    width: 64px;
+    height: 30px;
+    margin: 0 14px;
+    padding: 3px;
+    border-radius: 15px;
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
+    background-color: rgb(200, 45, 45);
+    transition-property: background-color;
+    transition-duration: 0.15s;
+}
+
+.role-switch--spy {
+    background-color: rgb(45, 95, 200);
+}
+
+/* Only the host can flip it, the other player just sees their role */
+.role-switch:disabled {
+    opacity: 0.6;
+}
+
+.role-switch-knob {
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    background-color: rgb(255, 255, 255);
+    translate: 0 0;
+    transition-property: translate;
+    transition-duration: 0.15s;
+}
+
+.role-switch--spy .role-switch-knob {
+    translate: 34px 0;
+}
+
+/* ---------- Start button (host only) ---------- */
+
+.lobby-start-button {
+    height: auto;
+    margin-top: 32px;
+}
+
+.lobby-start-button:disabled {
+    opacity: 0.4;
+}
+
+.lobby-button--hidden {
+    display: none;
+}

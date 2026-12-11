@@ -31,12 +31,10 @@ namespace SpyQuarrelRuntime
             if (_sniperSelectButton != null)
                 _sniperSelectButton.clicked += SelectSniper;
 
-            if (Application.isPlaying)
+            if (Application.isPlaying && GameNetworkManager.HasInstance)
             {
                 GameNetworkManager.Instance.OnSuccessfulSpawn += SuccessfulSpawn;
             }
-            
-            
         }
 
         private void SuccessfulSpawn()
@@ -71,6 +69,11 @@ namespace SpyQuarrelRuntime
                 _spySelectButton.clicked -= SelectSpy;
             if (_sniperSelectButton != null)
                 _sniperSelectButton.clicked -= SelectSniper;
+
+            if (Application.isPlaying && GameNetworkManager.HasInstance)
+            {
+                GameNetworkManager.Instance.OnSuccessfulSpawn -= SuccessfulSpawn;
+            }
             
             _spySelectButton = null;
             _sniperSelectButton = null;

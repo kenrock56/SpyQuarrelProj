@@ -8,13 +8,16 @@ namespace SpyQuarrelRuntime
     public class SniperWeapon : MonoBehaviour
     {
         [SerializeField]private UIDocument _scopeDocument;
-        
+
         private PlayerInputController _inputController;
         public SniperCharacter OwnerSniper => _ownerSniper;
         [SerializeField]private SniperCharacter _ownerSniper;
+
+        private bool _callbacksRegistered;
+
         void Awake()
         {
-            var controller = transform.root.GetComponentInChildren<PlayerInputController>();
+            var controller = transform.root.GetComponentInChildren<PlayerInputController>(true);
 
             if (controller != null)
             {
@@ -25,34 +28,52 @@ namespace SpyQuarrelRuntime
             {
                 Debug.LogError("Could not find PlayerInputController");
             }
+
+            // Resolve the owner in Awake so the HUD can read it before Start
+            if (_ownerSniper == null)
+            {
+                _ownerSniper = transform.root.GetComponentsInChildren<SniperCharacter>(true).FirstOrDefault();
+            }
         }
 
         void Start()
         {
-            if (_ownerSniper == null)
-            {
-                _ownerSniper = transform.root.GetComponentsInChildren<SniperCharacter>().First();
-            }
-            
             if (_inputController != null)
             {
                 SetupCallbacks();
             }
         }
 
+        private void OnDestroy()
+        {
+            RemoveCallbacks();
+        }
+
         private void SetupCallbacks()
         {
-            if (_inputController == null)return;
+            if (_inputController == null || _callbacksRegistered)return;
 
             _inputController.PlayerInputActions.Player.ADS.started += CheckAim;
             _inputController.PlayerInputActions.Player.ADS.performed += CheckAim;
             _inputController.PlayerInputActions.Player.ADS.canceled += CheckAim;
-            
+
             _inputController.PlayerInputActions.Player.Attack.started += CheckShot;
-            
+
+            _callbacksRegistered = true;
         }
 
-        
+        private void RemoveCallbacks()
+        {
+            if (_inputController == null || !_callbacksRegistered)return;
+
+            _inputController.PlayerInputActions.Player.ADS.started -= CheckAim;
+            _inputController.PlayerInputActions.Player.ADS.performed -= CheckAim;
+            _inputController.PlayerInputActions.Player.ADS.canceled -= CheckAim;
+
+            _inputController.PlayerInputActions.Player.Attack.started -= CheckShot;
+
+            _callbacksRegistered = false;
+        }
 
         private void CheckAim(InputAction.CallbackContext context)
         {
@@ -61,20 +82,21 @@ namespace SpyQuarrelRuntime
                 ToggleAim();
             }
         }
-        
+
         private void CheckShot(InputAction.CallbackContext context)
         {
             Debug.Log("Sniper: Check Shot");
-            Debug.Log($"Sniper: Context {context.ToString()}");
-            if (context.performed || context.started)
+            if (context.started)
             {
                 TriggerShot();
             }
         }
-        
-        
+
+
         private void ToggleAim()
         {
+            if(_scopeDocument == null)return;
+
             _scopeDocument.enabled = !_scopeDocument.enabled;
         }
 

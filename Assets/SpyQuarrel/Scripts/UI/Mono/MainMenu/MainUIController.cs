@@ -22,6 +22,9 @@ namespace SpyQuarrelRuntime
 
         [SerializeField]private bool _isInitialized;
 
+        [Tooltip("Seconds to wait for every page to load its UXML before giving up on the slow ones")]
+        [SerializeField]private float _pageInitTimeout = 10f;
+
         private void Awake()
         {
             if (!TryGetComponent(out _document))
@@ -74,7 +77,16 @@ namespace SpyQuarrelRuntime
                 yield break;
             }
 
-            yield return new WaitUntil(AllPagesInitialized);
+            // A page whose UXML fails to load never initializes, don't wait on it forever
+            float endTime = Time.realtimeSinceStartup + _pageInitTimeout;
+            yield return new WaitUntil(() => AllPagesInitialized() || Time.realtimeSinceStartup >= endTime);
+
+            foreach (var page in _menuPages)
+            {
+                if (page == null || page.IsInitialized)continue;
+
+                Debug.LogError($"{nameof(MainUIController)}: {page.GetType().Name} failed to initialize in time.");
+            }
         }
 
         private bool AllPagesInitialized()
@@ -100,13 +112,10 @@ namespace SpyQuarrelRuntime
 
                 var definition = page.MenuPageDefinition;
 
-                if (Pages.ContainsKey(definition))
+                if (!Pages.TryAdd(definition, page))
                 {
-                    continue;
+                    Debug.LogWarning($"{nameof(MainUIController)}: {page.name} uses {definition} which is already registered.");
                 }
-
-                Debug.Log($"Registering page {page.name} + {page.MenuPageDefinition}");
-                Pages.Add(definition, page);
             }
         }
 

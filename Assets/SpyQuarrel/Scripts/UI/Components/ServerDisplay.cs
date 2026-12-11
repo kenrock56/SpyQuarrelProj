@@ -1,9 +1,6 @@
-using System.Threading;
-using System.Threading.Tasks;
 using Unity.Services.Multiplayer;
 using UnityEngine;
 using UnityEngine.UIElements;
-using WebSocketSharp;
 
 namespace SpyQuarrelRuntime
 {
@@ -27,11 +24,12 @@ namespace SpyQuarrelRuntime
 
             InitElements();
             RegisterCallbacks();
-        }
 
-        protected override VisualElement GetBaseElement(VisualElement root)
-        {
-            return root.Q<VisualElement>("root");
+            // Rebuilt after being re-attached, show the session it already had
+            if (_sessionInfo != null)
+            {
+                SetServerInfo(_sessionInfo);
+            }
         }
 
         private void InitElements()
@@ -73,7 +71,7 @@ namespace SpyQuarrelRuntime
         private void RegisterCallbacks()
         {
             _image?.RegisterCallback<ClickEvent>(OnImageClicked);
-            _rootElement.RegisterCallback<ClickEvent>(OnElementClick);
+            _rootElement?.RegisterCallback<ClickEvent>(OnElementClick);
         }
 
         private void OnElementClick(ClickEvent evt)
@@ -88,26 +86,6 @@ namespace SpyQuarrelRuntime
         private void OnImageClicked(ClickEvent evt)
         {
             SetData($"Help[{Time.time}]", $"Help2[{Time.time}]", $"Help3[{Time.time}]");
-        }
-
-        public async Awaitable<bool> WaitForInit(float timeout = 2f, CancellationToken token = default)
-        {
-            float timeElapsed = 0;
-            float maxTime = timeout;
-
-            while (!IsInitialized)
-            {
-                if (timeElapsed >= maxTime)
-                {
-                    Debug.LogError("Cannot Initialize ServerDisplay");
-                    return false;
-                }
-
-                timeElapsed += Time.deltaTime;
-                await Awaitable.NextFrameAsync(token);
-            }
-
-            return true;
         }
     }
 }

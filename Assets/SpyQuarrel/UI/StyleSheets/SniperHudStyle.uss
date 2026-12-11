@@ -50,3 +50,7 @@
 .bullet-image {
     width: 20%;
 }
+
+.bullet-image--spent {
+    opacity: 0.15;
+}

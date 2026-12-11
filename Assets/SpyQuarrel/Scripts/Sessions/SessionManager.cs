@@ -30,7 +30,8 @@ namespace SpyQuarrelRuntime
             set
             {
                 _currentSession = value;
-                Debug.Log($"Active Session: {_currentSession.Name}");
+                // Null when leaving a session
+                Debug.Log(_currentSession != null ? $"Active Session: {_currentSession.Name}" : "Active Session: none");
             }
         }
 

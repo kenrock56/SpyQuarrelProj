@@ -22,8 +22,14 @@ namespace SpyQuarrelRuntime
             private set => _sniperAmmo.Value = value;
         }
 
+        public int MaxAmmo => _maxAmmo;
+
         public Action<int, int> OnAmmoUpdated;
-        
+
+        [Header("Shot Settings")]
+        [SerializeField] private int _maxAmmo = 3;
+        [SerializeField] private float _shotDamage = 100f;
+
         private readonly NetworkVariable<int> _sniperAmmo = new NetworkVariable<int>(writePerm:NetworkVariableWritePermission.Server, readPerm:NetworkVariableReadPermission.Everyone);
         public readonly NetworkVariable<SniperLaserData> LaserData = new NetworkVariable<SniperLaserData>(writePerm: NetworkVariableWritePermission.Owner, readPerm:  NetworkVariableReadPermission.Everyone);
         [SerializeField]private LayerMask _allowedLayers;
@@ -47,17 +53,27 @@ namespace SpyQuarrelRuntime
         
         public override void OnNetworkSpawn()
         {
+            // Subscribe before base so the HUD hears the first ammo value on the host
+            _sniperAmmo.OnValueChanged += OnSniperAmmoUpdate;
+
             base.OnNetworkSpawn();
             if (IsServer)
             {
-                SniperAmmo = 3;
+                SniperAmmo = _maxAmmo;
             }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _sniperAmmo.OnValueChanged -= OnSniperAmmoUpdate;
+
+            base.OnNetworkDespawn();
         }
 
         protected override void OnUpdate()
         {
             base.OnUpdate();
-            
+
             if (IsOwner)
             {
                 if(_interactor == null)return;
@@ -65,16 +81,8 @@ namespace SpyQuarrelRuntime
                 var endPos = _interactor.InteractEndPos;
                 SetStartPos(startPos);
                 SetEndPos(endPos);
-                
+
                 Debug.DrawLine(startPos, endPos, Color.blue);
-                
-                if (CastRay(startPos, endPos, out var hit))
-                {
-                    if (hit.collider.gameObject != null)
-                    {
-                        Debug.Log($"Sniper Hit: {hit.collider.gameObject.name}");
-                    }
-                }
 
                 var dataStart = startPos.y;
                 
@@ -100,9 +108,8 @@ namespace SpyQuarrelRuntime
             if (_sniperHUD != null)
             {
                 _sniperHUD.EnableHUD();
-                _sniperAmmo.OnValueChanged += OnSniperAmmoUpdate;
             }
-            
+
         }
 
         private void OnSniperAmmoUpdate(int previousValue, int newValue)
@@ -121,81 +128,89 @@ namespace SpyQuarrelRuntime
 
         private bool CastRay(Vector3 startPos, Vector3 endPos, out RaycastHit hit)
         {
-            Debug.Log("Sniper: Casting ray");
             var ray = new Ray(startPos, endPos - startPos);
-            
+
             if (Physics.Raycast(ray, out hit, Mathf.Infinity, _allowedLayers, QueryTriggerInteraction.Collide))
             {
-                Debug.Log("Sniper: Ray Hit");
+                Debug.Log($"Sniper: Ray Hit {hit.collider.gameObject.name}");
                 return true;
             }
             Debug.Log("Sniper: No Ray Hit");
             return false;
         }
 
-        public void UseAmmo()
+        // Only the Spy and NPCs can be shot, anything else (walls, props, other players) is not a target
+        private bool FindValidTarget(GameObject go, out IDamageable damageable)
         {
-            UseAmmoRpc();
-        }
-
-        [Rpc(SendTo.Server)]
-        private void UseAmmoRpc(RpcParams rpcParams = default)
-        {
-            if(!IsServer)return;
-
-            SniperAmmo = Mathf.Clamp(SniperAmmo - 1, 0, 3);
-        }
-        
-        private bool FindDamageable(GameObject go, out IDamageable damageable)
-        {
-            Debug.Log("Sniper: Looking for damageable");
-            
             damageable = null;
-            var component = go.transform.root.GetComponentsInChildren<IDamageable>().First();
-            if (component == null)
+
+            if(go == null)return false;
+
+            var root = go.transform.root;
+
+            if (root.GetComponentInChildren<SpyCharacter>() is SpyCharacter spy)
             {
-                Debug.Log("Sniper: No IDamageable Found");
+                damageable = spy;
+            }
+            else if (root.GetComponentInChildren<NPCharacter>() is NPCharacter npc)
+            {
+                damageable = npc;
+            }
+
+            if (damageable == null || damageable.DamageObject == null)
+            {
+                Debug.Log($"Sniper: {go.name} is not a valid target");
+                damageable = null;
                 return false;
             }
-            
-            Debug.Log("Sniper: IDamageable Found");
-            damageable = component;
-            
+
+            Debug.Log($"Sniper: Valid target {root.name}");
             return true;
         }
 
         public void Shoot()
         {
             Debug.Log("Sniper: Shoot Triggered");
-            
-            RaycastHit hit;
 
-            if (!CastRay(_startPos, _endPos, out hit))
+            if(!IsOwner)return;
+
+            if (SniperAmmo <= 0)
             {
-                Debug.Log("Sniper: No Succesfful Cast");
+                Debug.Log("Sniper: Out of ammo");
                 return;
             }
 
-            if (!FindDamageable(hit.collider.gameObject, out IDamageable damageable))
+            // No valid target under the crosshair, don't fire or spend ammo
+            if (!CastRay(_startPos, _endPos, out RaycastHit hit))return;
+            if (!FindValidTarget(hit.collider.gameObject, out IDamageable damageable))return;
+
+            Debug.Log("Sniper: Requesting server for hit");
+            ShootRpc(new NetworkObjectReference(damageable.DamageObject));
+        }
+
+        // Server owns the ammo, so every shot goes through here and is checked again
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void ShootRpc(NetworkObjectReference targetRef, RpcParams rpcParams = default)
+        {
+            if(!IsServer)return;
+
+            if (SniperAmmo <= 0)
             {
-                Debug.Log("Sniper: No Succesfful Damagable found");
+                Debug.Log("Sniper: Server rejected shot, out of ammo");
                 return;
             }
-            
-            
-            Debug.Log("Sniper:  Succesfful Damage");
-            Debug.Log("Sniper:  Calling Damage");
+
+            if (!targetRef.TryGet(out NetworkObject targetObject) || !FindValidTarget(targetObject.gameObject, out _))
+            {
+                Debug.Log("Sniper: Server rejected shot, no valid target");
+                return;
+            }
+
+            SniperAmmo = Mathf.Clamp(SniperAmmo - 1, 0, _maxAmmo);
 
             if(!GameNetworkManager.HasInstance)return;
-            
-            var netRef = new NetworkObjectReference(damageable.DamageObject);
-            
-            
-            Debug.Log("Sniper Requesting Server for Damage");
-            GameNetworkManager.Instance.RequestDamageRpc(netRef, 10);
-            UseAmmo();
 
-
+            GameNetworkManager.Instance.RequestDamageRpc(targetRef, _shotDamage);
         }
         
         private void SetStartPos(Vector3 pos)

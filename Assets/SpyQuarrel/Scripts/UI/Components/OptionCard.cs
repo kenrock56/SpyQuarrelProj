@@ -19,7 +19,6 @@ namespace SpyQuarrelRuntime
         private Label _mainLabel;
         private Label _descriptionLabel;
 
-        private bool _initialized;
         private bool _dirty;
 
         protected override string AssetPath => "OptionCard";
@@ -79,8 +78,6 @@ namespace SpyQuarrelRuntime
             InitElements();
             RegisterCallbacks();
 
-            _initialized = true;
-
             ApplyAll();
         }
 
@@ -99,18 +96,30 @@ namespace SpyQuarrelRuntime
 
         private async void OnElementFocus(FocusEvent evt)
         {
-            var delay = _rootElement.resolvedStyle.transitionDelay.First().value;
-            var duration = _rootElement.resolvedStyle.transitionDuration.First().value;
+            var focusedElement = _rootElement;
+            if(focusedElement == null)return;
 
-            var maxTime = delay + duration - 0.05f;
+            // Let the focus transition play before clicking, FirstOrDefault so a card with no transition in USS doesn't throw
+            var delay = ToSeconds(focusedElement.resolvedStyle.transitionDelay.FirstOrDefault());
+            var duration = ToSeconds(focusedElement.resolvedStyle.transitionDuration.FirstOrDefault());
 
-            if (Application.isPlaying)
-                await Awaitable.WaitForSecondsAsync(maxTime);
-            else
-                await Task.Delay(Mathf.FloorToInt(maxTime * 1000));
+            var maxTime = Mathf.Max(0f, delay + duration - 0.05f);
 
-            _rootElement.Blur();
+            if (maxTime > 0f)
+            {
+                if (Application.isPlaying)
+                    await Awaitable.WaitForSecondsAsync(maxTime);
+                else
+                    await Task.Delay(Mathf.FloorToInt(maxTime * 1000));
+            }
+
+            focusedElement.Blur();
             InvokeClick();
+        }
+
+        private static float ToSeconds(TimeValue time)
+        {
+            return time.unit == TimeUnit.Millisecond ? time.value / 1000f : time.value;
         }
 
         private void InvokeClick()
@@ -123,7 +132,7 @@ namespace SpyQuarrelRuntime
 
         private void MarkDirtyAndApply()
         {
-            if (!_initialized)
+            if (!IsInitialized)
             {
                 _dirty = true;
                 return;

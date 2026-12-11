@@ -57,7 +57,7 @@ namespace SpyQuarrelRuntime
 
         private void OnHowToButtonClicked()
         {
-            MainUIController.SwitchPage(MenuPages.HowToPlayPage);
+            MainUIController?.SwitchPage(MenuPages.HowToPlayPage);
             Debug.Log("How To Play Button clicked");
         }
     }

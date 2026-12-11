@@ -86,9 +86,8 @@ namespace SpyQuarrelRuntime
             
             _ = DelayedReset();
             
-            var patrolRef = new PatrolRouteReference(4);
-            
-            character.SetRouteRpc(patrolRef);
+            // Rejoin whichever route is closest to the stage (server only, does nothing on clients)
+            character.BeginPatrol();
             //character.StartPatrol();
         }
 

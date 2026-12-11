@@ -8,5 +8,6 @@
         <SpyQuarrelRuntime.RoleSelectPageElement name="RoleSelectPageElement"/>
         <SpyQuarrelRuntime.ServerSelectPageElement name="ServerSelectPageElement"/>
         <SpyQuarrelRuntime.HowToPageElement name="HowToPageElement"/>
+        <SpyQuarrelRuntime.LobbyPageElement name="LobbyPageElement"/>
     </ui:VisualElement>
 </ui:UXML>

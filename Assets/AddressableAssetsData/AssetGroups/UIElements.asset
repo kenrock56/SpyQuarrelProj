@@ -25,6 +25,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 65ad328ba0a14edea06e3fe67494983a
+    m_Address: LobbyPage
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 96b4e733086dd064d9e88dae5486667b
     m_Address: StartMenu
     m_ReadOnly: 0
