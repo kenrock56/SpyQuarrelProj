@@ -4,6 +4,10 @@ using UnityEngine.UIElements;
 
 namespace SpyQuarrelRuntime
 {
+    /// <summary>
+    /// Custom element / button to bind to a Unity Sessions
+    /// Allows for easy joining through the server select
+    /// </summary>
     [UxmlElement]
     public partial class ServerDisplay : UxmlView
     {
@@ -25,7 +29,7 @@ namespace SpyQuarrelRuntime
             InitElements();
             RegisterCallbacks();
 
-            // Rebuilt after being re-attached, show the session it already had
+            //Rebuilt after being reattached, show the session it already had
             if (_sessionInfo != null)
             {
                 SetServerInfo(_sessionInfo);

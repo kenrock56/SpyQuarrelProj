@@ -1,4 +1,5 @@
 namespace SpyQuarrelRuntime
 {
-    public enum GameState{Lobby, Playing}
+    //GameState enum to sort player UI and state
+    public enum GameState{Lobby, Playing, Countdown, Hiding, Ended}
 }

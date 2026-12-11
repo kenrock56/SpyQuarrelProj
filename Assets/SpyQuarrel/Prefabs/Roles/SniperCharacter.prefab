@@ -555,7 +555,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 1618507686
+  GlobalObjectIdHash: 3825418254
   InScenePlacedSourceGlobalObjectIdHash: 3966632104
   DeferredDespawnTick: 0
   Ownership: 1
@@ -598,6 +598,9 @@ MonoBehaviour:
     _bufferSize: 1024
   _laserRenderer: {fileID: 1539206542571237768}
   _sniperHUD: {fileID: 7829285413620062805}
+  _maxAmmo: 3
+  _shotDamage: 100
+  _oneShotKill: 1
   _allowedLayers:
     serializedVersion: 2
     m_Bits: 251

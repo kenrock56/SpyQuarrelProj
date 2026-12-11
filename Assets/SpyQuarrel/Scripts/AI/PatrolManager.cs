@@ -26,17 +26,15 @@ namespace SpyQuarrelRuntime
         [SerializeField]private List<PatrolRoute> _patrolRoutes =  new List<PatrolRoute>();
 
         [Header("Route Selection")]
-        [Tooltip("Extra distance (m) a route is treated as being away for every NPC already on it")]
         [SerializeField] private float _crowdingPenalty = 8f;
-        [Tooltip("How many of the closest routes an NPC picks between when it switches")]
         [SerializeField, Min(1)] private int _nearbyRouteCount = 3;
 
-        // Server only: how many NPCs are walking each route
+        //Server only Map, how many NPCs are walking per patrol route
         private readonly Dictionary<PatrolRoute, int> _routeOccupancy = new Dictionary<PatrolRoute, int>();
 
         private void Awake()
         {
-            // This singleton is created before the scene loads, so routes are gathered on scene load instead
+            //Get Routes as early as possible
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
             RefreshRoutes();
@@ -61,7 +59,7 @@ namespace SpyQuarrelRuntime
 
         public void RefreshRoutes()
         {
-            // Sorted by name so route indices match on every machine
+            //Sorted to match on all computers
             _patrolRoutes = FindObjectsByType<PatrolRoute>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
                 .Where(route => route.PatrolPoints != null && route.PatrolPoints.Length > 0)
                 .OrderBy(route => route.name)
@@ -178,9 +176,7 @@ namespace SpyQuarrelRuntime
 
         #region Route Selection
 
-        /// <summary>
-        /// Best route to join from a position: close by, preferring routes with fewer NPCs.
-        /// </summary>
+        //Best nearby route to join
         public bool TryGetStartingRoute(Vector3 position, out PatrolRoute route)
         {
             route = null;
@@ -196,9 +192,7 @@ namespace SpyQuarrelRuntime
             return true;
         }
 
-        /// <summary>
-        /// Random route among the closest few to a position (not the current one), weighted towards quieter routes.
-        /// </summary>
+        //Random nearby route other than the current one
         public bool TryGetNearbyRoute(PatrolRoute current, Vector3 position, out PatrolRoute route)
         {
             route = null;

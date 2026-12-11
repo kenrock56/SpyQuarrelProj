@@ -5,6 +5,9 @@ namespace SpyQuarrelRuntime
 {
     public class PlayerInputController : MonoBehaviour
     {
+        /// <summary>
+        /// Custom Input Action Asset, hold all keybinds for main gameplay
+        /// </summary>
         public PlayerInputActions PlayerInputActions => _playerInputActions;
         private PlayerInputActions _playerInputActions;
 
@@ -40,8 +43,16 @@ namespace SpyQuarrelRuntime
         private void OnDisable()
         {
             UnregisterCallbacks();
+
+            //Clear held input on disable, otherwise inputs will persist after disable
+            _moveInput = Vector2.zero;
+            _lookInput = Vector2.zero;
+            _tryToJump = false;
+            _tryToCrouch = false;
+            _interactHeld = false;
         }
 
+        
         public CrouchType ConsumeCrouchInput()
         {
             if (!_tryToCrouch)

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using AutoSingleton;
 using SpyQuarrelProject;
 using Unity.Collections;
@@ -25,10 +26,11 @@ namespace SpyQuarrelRuntime
         public Player LocalPlayer { get; private set; }
 
         public GameState CurrentGameState => _gameState.Value;
-        public bool IsGameRunning => _gameState.Value == GameState.Playing;
+        
+        //bool getter for an active game
+        public bool IsGameRunning => _gameState.Value is GameState.Countdown or GameState.Hiding or GameState.Playing;
         public int ConnectedPlayers => _connectedPlayers.Value;
-
-        // 1v1: the host picks a role in the lobby, the other player is always the opposite
+        
         public PlayerRole HostRole => _hostRole.Value;
         public PlayerRole LocalRole => IsHost ? HostRole : GetOppositeRole(HostRole);
 
@@ -44,13 +46,14 @@ namespace SpyQuarrelRuntime
         {
             _gameState.OnValueChanged += OnGameStateValueChanged;
             _connectedPlayers.OnValueChanged += OnConnectedPlayersValueChanged;
+            _winner.OnValueChanged += OnWinnerValueChanged;
             _hostRole.OnValueChanged += OnHostRoleValueChanged;
 
             base.OnNetworkSpawn();
 
             if (IsServer)
             {
-                // Every new session starts in the lobby, this object lives across sessions
+                //All games start in the lobby, for now
                 _gameState.Value = GameState.Lobby;
 
                 if (_hostRole.Value == PlayerRole.None)
@@ -62,9 +65,12 @@ namespace SpyQuarrelRuntime
                 UpdateConnectedPlayers();
             }
 
-            // UI that opened before this spawned catches up here
+            // Update UI to show correct pages
             OnGameStateChanged?.Invoke(_gameState.Value);
+            //Update player count in lobby UI
             OnConnectedPlayersChanged?.Invoke(_connectedPlayers.Value);
+            
+            //Update Role for future game
             OnHostRoleChanged?.Invoke(_hostRole.Value);
         }
 
@@ -72,6 +78,7 @@ namespace SpyQuarrelRuntime
         {
             _gameState.OnValueChanged -= OnGameStateValueChanged;
             _connectedPlayers.OnValueChanged -= OnConnectedPlayersValueChanged;
+            _winner.OnValueChanged -= OnWinnerValueChanged;
             _hostRole.OnValueChanged -= OnHostRoleValueChanged;
 
             if (IsServer && NetworkManager != null)
@@ -82,11 +89,163 @@ namespace SpyQuarrelRuntime
             base.OnNetworkDespawn();
         }
 
-        #region Game State
+        #region Leaving
+
+        private bool _isLeaving;
 
         /// <summary>
-        /// Host only. Leaves the lobby and starts gameplay (NPCs spawn, players can pick a role).
+        /// Leaves the current session
         /// </summary>
+        public async Task LeaveGame()
+        {
+            if(_isLeaving)return;
+
+            _isLeaving = true;
+
+            try
+            {
+                if (SessionManager.HasInstance && SessionManager.Instance.CurrentSession != null)
+                {
+                    await SessionManager.Instance.LeaveSession();
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                {
+                    NetworkManager.Singleton.Shutdown();
+                }
+
+                _isLeaving = false;
+            }
+        }
+
+        /// <summary>
+        /// Shuts the game down, kicks the remaining players back to the games main menu.
+        /// </summary>
+        public async Task EndGame()
+        {
+            if (!IsHost)
+            {
+                Debug.LogWarning("Cannot end game. Only the host can end the game.");
+                return;
+            }
+
+            Debug.Log("Host ended the game");
+
+            await LeaveGame();
+        }
+
+        #endregion
+
+        #region Match
+        
+
+        [Header("Match Timers")]
+        [Tooltip("Time in seconds that both players have to wait in the level before the match starts")]
+        [SerializeField] private float _countdownDuration = 5f;
+        [Tooltip("Time in seconds the Spy can move while the Sniper is blind")] // this should allow the spy to have the time to blend in with patrolling npcs
+        [SerializeField] private float _hidingDuration = 15f;
+
+        public PlayerRole Winner => _winner.Value;
+
+        //Bool check to block current sniper inputs and actions meaning 
+        // the Sniper can only see and shoot once the hiding phase is over
+        public bool IsMatchLive => _gameState.Value == GameState.Playing;
+        public bool IsSniperBlind => _gameState.Value is GameState.Countdown or GameState.Hiding;
+
+        public double PhaseTimeRemaining
+        {
+            get
+            {
+                if (!IsSpawned || !IsTimedPhase)return 0;
+
+                return Math.Max(0, _phaseEndTime.Value - NetworkManager.ServerTime.Time);
+            }
+        }
+
+        
+        public event Action<PlayerRole> OnWinnerChanged;
+
+        private bool IsTimedPhase => _gameState.Value is GameState.Countdown or GameState.Hiding;
+
+        private readonly NetworkVariable<double> _phaseEndTime = new NetworkVariable<double>(0, readPerm: NetworkVariableReadPermission.Everyone, writePerm: NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<PlayerRole> _winner = new NetworkVariable<PlayerRole>(PlayerRole.None, readPerm: NetworkVariableReadPermission.Everyone, writePerm: NetworkVariableWritePermission.Server);
+
+        private void Update()
+        {
+            if(!IsSpawned || !IsServer)return;
+            if(!IsTimedPhase)return;
+            if(NetworkManager.ServerTime.Time < _phaseEndTime.Value)return;
+
+            UpdateGame();
+        }
+
+        private void UpdateGame()
+        {
+            switch (_gameState.Value)
+            {
+                case GameState.Countdown:
+                    if (GameplayManager.HasInstance)
+                    {
+                        //Spawn both players into the scene and begin the setup and countdowns
+                        GameplayManager.Instance.StartGameplay();
+                    }
+
+                    SetPhase(GameState.Hiding, _hidingDuration);
+                    break;
+
+                case GameState.Hiding:
+                    SetPhase(GameState.Playing, 0f);
+                    break;
+            }
+        }
+
+        private void SetPhase(GameState state, float duration)
+        {
+            if(!IsServer)return;
+
+            //Set the end time first so anything reacting to the state change reads the new timer
+            _phaseEndTime.Value = NetworkManager.ServerTime.Time + duration;
+            _gameState.Value = state;
+
+            Debug.Log($"Match phase: {state} ({duration}s)");
+        }
+
+        //Server only, ends the match and shows everyone the result screen
+        public void EndMatch(PlayerRole winner)
+        {
+            if(!IsServer || !IsGameRunning)return;
+
+            Debug.Log($"Match over, {winner} wins");
+
+            _winner.Value = winner;
+            SetPhase(GameState.Ended, 0f);
+        }
+
+        //Server only, sniper used their last bullet so the spy wins
+        public void OnSniperOutOfAmmo()
+        {
+            //A killing last shot has already ended the match as a sniper win
+            if(!IsServer || !IsGameRunning)return;
+
+            EndMatch(PlayerRole.Spy);
+        }
+
+        private void OnWinnerValueChanged(PlayerRole previousValue, PlayerRole newValue)
+        {
+            OnWinnerChanged?.Invoke(newValue);
+        }
+
+        #endregion
+
+        #region Game State
+
+        //Host only, leaves the lobby and starts the match
         public void StartGame()
         {
             if (!IsSpawned || !IsHost)
@@ -105,19 +264,18 @@ namespace SpyQuarrelRuntime
 
             Debug.Log($"Host started the game as {HostRole}");
 
-            _gameState.Value = GameState.Playing;
-            GameplayManager.Instance.StartGameplay();
+            _winner.Value = PlayerRole.None;
+            SetPhase(GameState.Countdown, _countdownDuration);
 
-            // Roles were picked in the lobby, spawn everyone straight in
+            //Roles were picked in the lobby, spawn everyone straight in
+            //NPCs and the rest of gameplay start when the countdown ends
             foreach (var clientId in NetworkManager.ConnectedClientsIds.ToList())
             {
                 SpawnPlayer(clientId, GetRoleForClient(clientId));
             }
         }
 
-        /// <summary>
-        /// Host only, in the lobby. The other player becomes the opposite role.
-        /// </summary>
+        //Host only, in the lobby, the other player becomes the opposite role
         public void SetHostRole(PlayerRole role)
         {
             if (!IsSpawned || !IsHost)
@@ -152,20 +310,37 @@ namespace SpyQuarrelRuntime
             OnHostRoleChanged?.Invoke(newValue);
         }
 
-        /// <summary>
-        /// Host only. Stops gameplay and goes back to the lobby state.
-        /// </summary>
+        //Host only, stops gameplay, removes the players and sends everyone back to the lobby
         public void ReturnToLobby()
         {
             if (!IsSpawned || !IsHost)return;
             if (_gameState.Value == GameState.Lobby)return;
+
+            Debug.Log("Host returned everyone to the lobby");
 
             if (GameplayManager.HasInstance)
             {
                 GameplayManager.Instance.StopGameplay();
             }
 
+            DespawnPlayers();
+
+            _winner.Value = PlayerRole.None;
+            _phaseEndTime.Value = 0;
             _gameState.Value = GameState.Lobby;
+        }
+
+        //Server only, removes every player character, new ones spawn next match
+        private void DespawnPlayers()
+        {
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                var playerObject = client.PlayerObject;
+
+                if(playerObject == null || !playerObject.IsSpawned)continue;
+
+                playerObject.Despawn(true);
+            }
         }
 
         private void OnGameStateValueChanged(GameState previousValue, GameState newValue)
@@ -185,7 +360,7 @@ namespace SpyQuarrelRuntime
 
             UpdateConnectedPlayers(eventData.EventType == ConnectionEvent.ClientDisconnected ? eventData.ClientId : (ulong?)null);
 
-            // Joined after the host started, spawn them as the opposite of the host
+            //Joined after the host started, spawn them as the opposite role
             if (eventData.EventType == ConnectionEvent.ClientConnected && IsGameRunning)
             {
                 SpawnPlayer(eventData.ClientId, GetRoleForClient(eventData.ClientId));
@@ -196,7 +371,7 @@ namespace SpyQuarrelRuntime
         {
             if(!IsServer)return;
 
-            // A disconnecting client may still be in the list while its event runs
+            //A disconnecting client may still be in the list while its event runs
             _connectedPlayers.Value = NetworkManager.ConnectedClientsIds.Count(id => id != leavingClientId);
         }
 
@@ -268,7 +443,7 @@ namespace SpyQuarrelRuntime
                 return;
             }
 
-            if (_gameState.Value != GameState.Playing)
+            if (!IsGameRunning)
             {
                 Debug.LogWarning($"Cannot spawn player {clientId}. The host hasn't started the game yet.");
                 return;
@@ -351,29 +526,30 @@ namespace SpyQuarrelRuntime
         [Rpc(SendTo.Server)]
         public void RequestDamageRpc(NetworkObjectReference reference, float damage, RpcParams rpcParams = default)
         {
-            if (!IsServer) return;
-            var networkObject = NetworkManager.Singleton.SpawnManager.SpawnedObjects[reference.NetworkObjectId];
+            DamageTargetServer(reference, damage);
+        }
 
-            if (networkObject == null)
+        //Server only, damages the target on the server first so death checks happen straight away
+        public bool DamageTargetServer(NetworkObjectReference reference, float damage)
+        {
+            if (!IsServer) return false;
+
+            if (!reference.TryGet(out NetworkObject networkObject))
             {
-                Debug.LogError($"Cannot get player. Player {reference.NetworkObjectId} is not connected.");
-                return;
+                Debug.LogError($"Cannot damage {reference.NetworkObjectId}, it isn't spawned.");
+                return false;
             }
 
-            Debug.Log($"Player {reference.NetworkObjectId} found");
-
-
-            var healthComponent =
-                networkObject.transform.root.GetComponentsInChildren<NetworkHealthComponent>().First();
+            var healthComponent = networkObject.transform.root.GetComponentInChildren<NetworkHealthComponent>();
 
             if (healthComponent == null)
             {
-                Debug.LogError($"Cannot get player. HealthComponent is null.");
-                return;
+                Debug.LogError($"Cannot damage {networkObject.name}, it has no NetworkHealthComponent.");
+                return false;
             }
 
-            healthComponent.BroadcastDamageRpc(damage);
-
+            healthComponent.DamageServer(damage);
+            return true;
         }
     }
 

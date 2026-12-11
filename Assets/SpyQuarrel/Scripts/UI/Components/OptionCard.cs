@@ -6,6 +6,11 @@ using UnityEngine.UIElements;
 
 namespace SpyQuarrelRuntime
 {
+    /// <summary>
+    /// Custom Button Element to display simple info
+    /// with a click event
+    /// small use case for the play options menu
+    /// </summary>
     [UxmlElement]
     public partial class OptionCardElement : UxmlView
     {
@@ -19,7 +24,7 @@ namespace SpyQuarrelRuntime
         private Label _mainLabel;
         private Label _descriptionLabel;
 
-        private bool _dirty;
+        private bool _valueChanged;
 
         protected override string AssetPath => "OptionCard";
 
@@ -32,7 +37,7 @@ namespace SpyQuarrelRuntime
             set
             {
                 _title = value;
-                MarkDirtyAndApply();
+                MarkValueChanged();
             }
         }
 
@@ -43,7 +48,7 @@ namespace SpyQuarrelRuntime
             set
             {
                 _description = value;
-                MarkDirtyAndApply();
+                MarkValueChanged();
             }
         }
 
@@ -54,7 +59,7 @@ namespace SpyQuarrelRuntime
             set
             {
                 _imageDisplayTexture = value;
-                MarkDirtyAndApply();
+                MarkValueChanged();
             }
         }
 
@@ -99,7 +104,7 @@ namespace SpyQuarrelRuntime
             var focusedElement = _rootElement;
             if(focusedElement == null)return;
 
-            // Let the focus transition play before clicking, FirstOrDefault so a card with no transition in USS doesn't throw
+            //Let any style transitions finish before managed the next action
             var delay = ToSeconds(focusedElement.resolvedStyle.transitionDelay.FirstOrDefault());
             var duration = ToSeconds(focusedElement.resolvedStyle.transitionDuration.FirstOrDefault());
 
@@ -130,11 +135,11 @@ namespace SpyQuarrelRuntime
 
         #region DIRTY / APPLY SYSTEM
 
-        private void MarkDirtyAndApply()
+        private void MarkValueChanged()
         {
             if (!IsInitialized)
             {
-                _dirty = true;
+                _valueChanged = true;
                 return;
             }
 
@@ -152,7 +157,7 @@ namespace SpyQuarrelRuntime
             if (_imageDisplay != null && _imageDisplayTexture != null)
                 _imageDisplay.style.backgroundImage = new StyleBackground(_imageDisplayTexture);
 
-            _dirty = false;
+            _valueChanged = false;
         }
 
         #endregion

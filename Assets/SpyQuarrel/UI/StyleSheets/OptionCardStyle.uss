@@ -1,5 +1,3 @@
-/* ---------- Card (size and layout unchanged) ---------- */
-
 .option-root {
     flex-grow: 1;
     flex-shrink: 1;
@@ -16,7 +14,6 @@
     transition-duration: 0.1s;
 }
 
-/* Hover and focus only change look, never size or margin, so neighbours don't shift. */
 .option-root:hover {
     background-color: rgba(13, 13, 4, 0.22);
     border-radius: 25px;
@@ -27,8 +24,6 @@
     rotate: 1deg;
     scale: 1.01 1.01;
 }
-
-/* ---------- Image (top half) ---------- */
 
 .option-top {
     width: 100%;
@@ -43,8 +38,6 @@
     background-position-y: center;
     background-repeat: no-repeat;
 }
-
-/* ---------- Text (bottom half) ---------- */
 
 .option-bottom {
     width: 100%;

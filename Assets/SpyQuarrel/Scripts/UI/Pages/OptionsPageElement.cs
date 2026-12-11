@@ -18,7 +18,6 @@ namespace SpyQuarrelRuntime
         private OptionCardElement _startClientButton;
         
         private OptionCardElement _createSessionButton;
-        private OptionCardElement _startServerButton;
         
         private OptionCardElement _serverSearchButton;
         
@@ -38,19 +37,17 @@ namespace SpyQuarrelRuntime
                 _startHostButton = new OptionCardElement("Start Host", "Start a game as host", Texture2D.blackTexture);
                 _startClientButton = new OptionCardElement("Start Client", "Start game as a Client", Texture2D.blackTexture);
                 _createSessionButton = new OptionCardElement("Create Session", "Create a Session", Texture2D.blackTexture);
-                _startServerButton = new OptionCardElement("Quick Join", "Start a Server /// Quick Join for now", Texture2D.blackTexture);
                 _serverSearchButton = new OptionCardElement("Server Search", "Quick Join for a server", Texture2D.blackTexture);
                 
                 _startHostButton.OnClick += StartHost;
                 _startClientButton.OnClick += StartClient;
                 _createSessionButton.OnClick += StartSession;
-                _startServerButton.OnClick += QuickJoinSession;
                 _serverSearchButton.OnClick += OpenServerSearch;
                 
                 _buttonContainer.Add(_startHostButton);
                 _buttonContainer.Add(_startClientButton);
+                _buttonContainer.Add(new VisualElement(){});//small gap
                 _buttonContainer.Add(_createSessionButton);
-                _buttonContainer.Add(_startServerButton);
                 _buttonContainer.Add(_serverSearchButton);
             }
 
@@ -63,7 +60,7 @@ namespace SpyQuarrelRuntime
         {
             base.OnElementOpen();
 
-            // NetworkManager may not have been awake yet when this page first loaded
+            //Check for active NetworkManager
             ListenForConnection();
         }
 
@@ -111,7 +108,7 @@ namespace SpyQuarrelRuntime
 
             if (success)
             {
-                MainUIController?.SwitchPage(MenuPages.Lobby);
+                MainUIController?.SwitchPage(MenuPages.LobbyPage);
             }
         }
 
@@ -172,12 +169,9 @@ namespace SpyQuarrelRuntime
                 _startClientButton.OnClick -= StartClient;
             if(_createSessionButton != null)
                 _createSessionButton.OnClick -= StartSession;
-            if(_startServerButton != null)
-                _startServerButton.OnClick -= QuickJoinSession;
             if(_serverSearchButton != null)
                 _serverSearchButton.OnClick -= OpenServerSearch;
             
-            // Was += here, which subscribed a second time instead of unsubscribing
             if (_isListeningForConnection && NetworkManager.Singleton != null)
             {
                 NetworkManager.Singleton.OnConnectionEvent -= OnConnection;

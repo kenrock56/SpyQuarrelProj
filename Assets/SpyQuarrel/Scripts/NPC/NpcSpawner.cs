@@ -9,8 +9,8 @@ namespace SpyQuarrelRuntime
 {
     /// <summary>
     /// Spawns the crowd of networked NPCs on command (server only). Nothing happens on its own:
-    /// GameplayManager (or a future lobby) calls SpawnNpcs / DespawnNpcs.
-    /// Each NPC gets an identity no other NPC is using (in-scene NPCs included) and is
+    /// GameplayManager will  call SpawnNpcs / DespawnNpcs.
+    /// Each NPC gets an identity unique to them / not being used and then
     /// placed on a patrol route point, ready to be told to BeginPatrol.
     /// </summary>
     public class NpcSpawner : MonoBehaviour
@@ -20,7 +20,7 @@ namespace SpyQuarrelRuntime
         [SerializeField, Min(0)] private int _npcCount = 11;
 
         [Header("Placement")]
-        [Tooltip("How many patrol points apart NPCs sharing a route are placed")]
+        //how many patrol points apart NPCs need to be while/if sharing a route
         [SerializeField, Min(1)] private int _sharedRoutePointGap = 3;
 
         public event Action<NPCharacter> OnNpcSpawned;
@@ -87,9 +87,7 @@ namespace SpyQuarrelRuntime
             _spawnedNpcs.Clear();
         }
 
-        /// <summary>
-        /// Forget spawned NPCs without despawning (the network already cleaned them up, e.g. on shutdown).
-        /// </summary>
+        //Forget spawned NPCs without despawning
         public void ClearSpawned()
         {
             _spawnedNpcs.Clear();
@@ -102,7 +100,7 @@ namespace SpyQuarrelRuntime
 
             var npc = instance.GetComponent<NPCharacter>();
 
-            // Set before Spawn so the server sends the right identity in the spawn message
+            //Set before Spawn so the server sends the right identity in the spawn message
             npc.SetAppearance(identity);
 
             instance.GetComponent<NetworkObject>().Spawn(true);
@@ -115,19 +113,14 @@ namespace SpyQuarrelRuntime
         {
             var allTypes = ((NpcType[])Enum.GetValues(typeof(NpcType))).ToList();
 
-            // Identities already taken by NPCs in the scene (placed or spawned earlier)
+            // Identities already being used in scene.
             var usedTypes = FindObjectsByType<NPCharacter>(FindObjectsSortMode.None)
                 .Where(npc => npc.IdentityProvider != null)
                 .Select(npc => npc.IdentityProvider.NpcIdentityType)
                 .ToHashSet();
 
             var freeTypes = Shuffle(allTypes.Where(type => !usedTypes.Contains(type)).ToList());
-
-            if (freeTypes.Count < count)
-            {
-                Debug.LogWarning($"[NpcSpawner] Only {freeTypes.Count} unused identities for {count} NPCs, some will repeat.", this);
-            }
-
+            
             var identities = new List<NpcType>(count);
             var pool = freeTypes.Count > 0 ? freeTypes : Shuffle(allTypes);
 
@@ -151,7 +144,7 @@ namespace SpyQuarrelRuntime
 
             if (routes.Count == 0)
             {
-                Debug.LogWarning("[NpcSpawner] No patrol routes found, NPCs will spawn at the spawner.", this);
+                Debug.LogWarning("[NpcSpawner] No patrol routes found", this);
 
                 for (int i = 0; i < count; i++)
                 {
@@ -161,7 +154,7 @@ namespace SpyQuarrelRuntime
                 return positions;
             }
 
-            // Each route gets a random first point, NPCs that share it start a few points further along
+            
             var routeStartIndex = routes.ToDictionary(route => route, route => Random.Range(0, route.PatrolPoints.Length));
 
             for (int i = 0; i < count; i++)

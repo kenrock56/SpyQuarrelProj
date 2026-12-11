@@ -18,7 +18,7 @@ namespace SpyQuarrelRuntime
             {
                 var cams = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
-                // Prefer the tag, then fall back to the object name
+                //Prefer the tag, then fall back to the object name
                 var finalCam = cams.FirstOrDefault(cam => cam.CompareTag(DualRenderTag));
 
                 if (finalCam == null)
@@ -33,7 +33,7 @@ namespace SpyQuarrelRuntime
                 }
                 else
                 {
-                    // Don't fall back to Camera.main, setting its target texture would black out the player's view
+                    //Dont fall back to the main camera, its target texture would black out the players view
                     Debug.LogError($"[DualRenderScope] No camera tagged or named '{DualRenderTag}' found.", this);
                 }
             }

@@ -1,0 +1,16 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/MatchHudStyle.uss?fileID=7433441132597879392&amp;guid=c8f0c39b307b4b77b5891ed2b7fb5421&amp;type=3#MatchHudStyle" />
+    <ui:VisualElement name="root" picking-mode="Ignore" class="match-hud-root">
+        <ui:VisualElement name="blind-overlay" picking-mode="Ignore" class="blind-overlay match-hud--hidden" />
+        <ui:VisualElement name="countdown-container" picking-mode="Ignore" class="countdown-container match-hud--hidden">
+            <ui:Label text="Get Ready" name="countdown-title" picking-mode="Ignore" class="countdown-title" />
+            <ui:Label text="5" name="countdown-timer" picking-mode="Ignore" class="countdown-timer" />
+        </ui:VisualElement>
+        <ui:VisualElement name="enemy-ammo-container" picking-mode="Ignore" class="enemy-ammo-container match-hud--hidden">
+            <ui:Label text="SNIPER" name="enemy-ammo-label" picking-mode="Ignore" class="enemy-ammo-label" />
+            <ui:Image source="project://database/Assets/kenney_ui-pack/PNG/Red/Double/arrow_basic_n.png?fileID=2800000&amp;guid=8c5451576e506744fa2e4050f21fbe39&amp;type=3#arrow_basic_n" name="enemy-bullet-image-one" picking-mode="Ignore" class="enemy-bullet-image" />
+            <ui:Image source="project://database/Assets/kenney_ui-pack/PNG/Red/Double/arrow_basic_n.png?fileID=2800000&amp;guid=8c5451576e506744fa2e4050f21fbe39&amp;type=3#arrow_basic_n" name="enemy-bullet-image-two" picking-mode="Ignore" class="enemy-bullet-image" />
+            <ui:Image source="project://database/Assets/kenney_ui-pack/PNG/Red/Double/arrow_basic_n.png?fileID=2800000&amp;guid=8c5451576e506744fa2e4050f21fbe39&amp;type=3#arrow_basic_n" name="enemy-bullet-image-three" picking-mode="Ignore" class="enemy-bullet-image" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

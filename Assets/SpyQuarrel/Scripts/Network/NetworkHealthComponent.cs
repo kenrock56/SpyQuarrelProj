@@ -14,9 +14,12 @@ namespace SpyQuarrelRuntime
         
         public event Action OnDamage;
         public event Action OnHeal;
+        //Fires once on every peer when health hits zero
+        public event Action OnDeath;
         
         public float CurrentHealth => _currentHealth;
         public float MaxHealth => _maxHealth;
+        public bool IsDead => _currentHealth <= 0f;
 
         void Awake()
         {
@@ -32,9 +35,25 @@ namespace SpyQuarrelRuntime
 
         public void Damage(float amount)
         {
+            if(IsDead)return;
+
             _currentHealth =  Mathf.Clamp(_currentHealth - amount, 0f, _maxHealth);
             
             OnDamage?.Invoke();
+
+            if (IsDead)
+            {
+                OnDeath?.Invoke();
+            }
+        }
+
+        //Server only, damages here first so death is known straight away, then on the clients
+        public void DamageServer(float amount)
+        {
+            if(!IsServer)return;
+
+            Damage(amount);
+            BroadcastDamageToClientsRpc(amount);
         }
 
         public void Heal(float amount)
@@ -47,6 +66,12 @@ namespace SpyQuarrelRuntime
 
         [Rpc(SendTo.ClientsAndHost)]
         public void BroadcastDamageRpc(float amount)
+        {
+            Damage(amount);
+        }
+
+        [Rpc(SendTo.NotServer)]
+        private void BroadcastDamageToClientsRpc(float amount)
         {
             Damage(amount);
         }

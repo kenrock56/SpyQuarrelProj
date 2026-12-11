@@ -834,8 +834,12 @@ PrefabInstance:
       value: InteractUI
       objectReference: {fileID: 0}
     - target: {fileID: 7085546553951128791, guid: 35c7562152e0c6248a447682be252941, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7085546553951128791, guid: 35c7562152e0c6248a447682be252941, type: 3}
       propertyPath: m_SortingOrder
-      value: 100
+      value: -1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

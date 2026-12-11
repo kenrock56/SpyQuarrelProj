@@ -11,6 +11,10 @@ namespace SpyQuarrelRuntime
         ThirdPerson
     }
 
+    /// <summary>
+    /// THe main drive for the camera functionality
+    /// There was going to be camera perspective switching but got too complicated with multiple camera and cinemachine
+    /// </summary>
     public class PlayerCamera : MonoBehaviour
     {
         private const string FIRST_PERSON = "FirstPersonCamera";
@@ -48,7 +52,7 @@ namespace SpyQuarrelRuntime
         {
             if (_firstPersonCamera != null && _thirdPersonCamera != null)return;
 
-            // Include inactive, SetCameraMode switches cameras by turning their GameObjects on and off
+            //Include inactive, SetCameraMode switches cameras by turning their objects on and off, cinemachine always switched to whatever the latest camera to be active is
             var cams = FindObjectsByType<CinemachineCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
             if (_firstPersonCamera == null)
@@ -173,6 +177,7 @@ namespace SpyQuarrelRuntime
                 CameraRotation);
         }
 
+        //clamps camera rot to avoid backflips
         private float NormalizePitch(float pitch)
         {
             if (pitch > 180f)

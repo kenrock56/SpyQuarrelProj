@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace SpyQuarrelRuntime
 {
+    /// <summary>
+    /// This script drives the player disguse, making the lookdirection based on forward direction and direction inputs
+    /// </summary>
     public class PlayerDisguise : MonoBehaviour
     {
         [Header("References")]
@@ -121,18 +124,14 @@ namespace SpyQuarrelRuntime
             );
         }
 
-        /// <summary>
-        /// Called by SpyCharacter on remote player instances.
-        /// </summary>
+       
         public void SetNetworkRotation(float yRotation)
         {
             _networkTargetYaw = Mathf.Repeat(yRotation, 360f);
             _hasNetworkTarget = true;
         }
 
-        /// <summary>
-        /// Used when an immediate orientation override is required.
-        /// </summary>
+     
         public void SetRotationImmediate(float yRotation)
         {
             yRotation = Mathf.Repeat(yRotation, 360f);
@@ -148,10 +147,7 @@ namespace SpyQuarrelRuntime
             );
         }
 
-        /// <summary>
-        /// Clears a remote orientation target and returns control to
-        /// the local input-driven rotation when local input is active.
-        /// </summary>
+       
         public void ClearNetworkRotation()
         {
             _hasNetworkTarget = false;

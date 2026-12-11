@@ -29,6 +29,11 @@ namespace SpyQuarrelRuntime
         [Header("Shot Settings")]
         [SerializeField] private int _maxAmmo = 3;
         [SerializeField] private float _shotDamage = 100f;
+        [Tooltip("Every hit kills, whatever the target's health")]
+        [SerializeField] private bool _oneShotKill = true;
+
+        //Only once the hiding phase is over
+        private static bool CanShoot => GameNetworkManager.HasInstance && GameNetworkManager.Instance.IsMatchLive;
 
         private readonly NetworkVariable<int> _sniperAmmo = new NetworkVariable<int>(writePerm:NetworkVariableWritePermission.Server, readPerm:NetworkVariableReadPermission.Everyone);
         public readonly NetworkVariable<SniperLaserData> LaserData = new NetworkVariable<SniperLaserData>(writePerm: NetworkVariableWritePermission.Owner, readPerm:  NetworkVariableReadPermission.Everyone);
@@ -53,7 +58,7 @@ namespace SpyQuarrelRuntime
         
         public override void OnNetworkSpawn()
         {
-            // Subscribe before base so the HUD hears the first ammo value on the host
+            //Subscribe before base so the HUD hears the first ammo value on the host
             _sniperAmmo.OnValueChanged += OnSniperAmmoUpdate;
 
             base.OnNetworkSpawn();
@@ -128,18 +133,40 @@ namespace SpyQuarrelRuntime
 
         private bool CastRay(Vector3 startPos, Vector3 endPos, out RaycastHit hit)
         {
-            var ray = new Ray(startPos, endPos - startPos);
+            return CastRay(new Ray(startPos, endPos - startPos), out hit);
+        }
 
-            if (Physics.Raycast(ray, out hit, Mathf.Infinity, _allowedLayers, QueryTriggerInteraction.Collide))
+        private readonly RaycastHit[] _rayHits = new RaycastHit[16];
+
+        //Closest hit that isnt the sniper.player itself
+        private bool CastRay(Ray ray, out RaycastHit hit)
+        {
+            hit = default;
+
+            int count = Physics.RaycastNonAlloc(ray, _rayHits, Mathf.Infinity, _allowedLayers, QueryTriggerInteraction.Collide);
+            float closest = Mathf.Infinity;
+            var ownRoot = transform.root;
+
+            for (int i = 0; i < count; i++)
+            {
+                if(_rayHits[i].collider.transform.root == ownRoot)continue;
+                if(_rayHits[i].distance >= closest)continue;
+
+                closest = _rayHits[i].distance;
+                hit = _rayHits[i];
+            }
+
+            if (hit.collider != null)
             {
                 Debug.Log($"Sniper: Ray Hit {hit.collider.gameObject.name}");
                 return true;
             }
+
             Debug.Log("Sniper: No Ray Hit");
             return false;
         }
 
-        // Only the Spy and NPCs can be shot, anything else (walls, props, other players) is not a target
+        //Only the spy and NPCs can be shot, anything else is not a target
         private bool FindValidTarget(GameObject go, out IDamageable damageable)
         {
             damageable = null;
@@ -164,8 +191,27 @@ namespace SpyQuarrelRuntime
                 return false;
             }
 
+            //Already dead, dont waste a bullet
+            if (damageable.CurrentHealth <= 0f)
+            {
+                Debug.Log($"Sniper: {root.name} is already dead");
+                damageable = null;
+                return false;
+            }
+
             Debug.Log($"Sniper: Valid target {root.name}");
             return true;
+        }
+
+        //Aim from the camera the player sees through, the head can be offset by Cinemachine
+        private Ray GetAimRay()
+        {
+            var viewCamera = Camera.main;
+
+            if (viewCamera == null)
+                return new Ray(_startPos, _endPos - _startPos);
+
+            return new Ray(viewCamera.transform.position, viewCamera.transform.forward);
         }
 
         public void Shoot()
@@ -174,25 +220,37 @@ namespace SpyQuarrelRuntime
 
             if(!IsOwner)return;
 
+            if (!CanShoot || !IsInputEnabled)
+            {
+                Debug.Log("Sniper: Can't shoot yet");
+                return;
+            }
+
             if (SniperAmmo <= 0)
             {
                 Debug.Log("Sniper: Out of ammo");
                 return;
             }
 
-            // No valid target under the crosshair, don't fire or spend ammo
-            if (!CastRay(_startPos, _endPos, out RaycastHit hit))return;
+            //No valid target under the crosshair, dont fire or spend ammo
+            if (!CastRay(GetAimRay(), out RaycastHit hit))return;
             if (!FindValidTarget(hit.collider.gameObject, out IDamageable damageable))return;
 
             Debug.Log("Sniper: Requesting server for hit");
             ShootRpc(new NetworkObjectReference(damageable.DamageObject));
         }
 
-        // Server owns the ammo, so every shot goes through here and is checked again
+        //Ammo is server owned, so every shot is checked again here to stay accurate
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void ShootRpc(NetworkObjectReference targetRef, RpcParams rpcParams = default)
         {
             if(!IsServer)return;
+
+            if (!CanShoot)
+            {
+                Debug.Log("Sniper: Server rejected shot, match isn't live");
+                return;
+            }
 
             if (SniperAmmo <= 0)
             {
@@ -200,7 +258,7 @@ namespace SpyQuarrelRuntime
                 return;
             }
 
-            if (!targetRef.TryGet(out NetworkObject targetObject) || !FindValidTarget(targetObject.gameObject, out _))
+            if (!targetRef.TryGet(out NetworkObject targetObject) || !FindValidTarget(targetObject.gameObject, out IDamageable damageable))
             {
                 Debug.Log("Sniper: Server rejected shot, no valid target");
                 return;
@@ -208,9 +266,15 @@ namespace SpyQuarrelRuntime
 
             SniperAmmo = Mathf.Clamp(SniperAmmo - 1, 0, _maxAmmo);
 
-            if(!GameNetworkManager.HasInstance)return;
+            float damage = _oneShotKill ? Mathf.Max(_shotDamage, damageable.MaxHealth) : _shotDamage;
 
-            GameNetworkManager.Instance.RequestDamageRpc(targetRef, _shotDamage);
+            //executed on the server instantly, a spy kill ends the match before checking for ammo
+            GameNetworkManager.Instance.DamageTargetServer(targetRef, damage);
+
+            if (SniperAmmo <= 0)
+            {
+                GameNetworkManager.Instance.OnSniperOutOfAmmo();
+            }
         }
         
         private void SetStartPos(Vector3 pos)

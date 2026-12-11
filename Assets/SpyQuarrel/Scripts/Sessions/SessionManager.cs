@@ -11,6 +11,11 @@ using UnityEngine;
 
 namespace SpyQuarrelRuntime
 {
+    /// <summary>
+    /// This takes advantage of Unity's newer session system
+    /// An overhall on the previous lobby and relay system
+    /// They now work properly as one
+    /// </summary>
     [Singleton]
     public class SessionManager : MonoBehaviour
     {
@@ -30,7 +35,7 @@ namespace SpyQuarrelRuntime
             set
             {
                 _currentSession = value;
-                // Null when leaving a session
+                //Null when leaving a session
                 Debug.Log(_currentSession != null ? $"Active Session: {_currentSession.Name}" : "Active Session: none");
             }
         }

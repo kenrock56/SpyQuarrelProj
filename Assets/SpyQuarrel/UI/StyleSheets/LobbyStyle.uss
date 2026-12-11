@@ -1,13 +1,9 @@
-/* ---------- Panel ---------- */
-
 .lobby-panel {
     width: 49%;
     margin-left: 40px;
     justify-content: flex-start;
     align-items: flex-start;
 }
-
-/* ---------- Text ---------- */
 
 .lobby-label {
     color: white;
@@ -21,8 +17,6 @@
     -unity-font-style: italic;
     color: rgb(200, 200, 200);
 }
-
-/* ---------- Role switch (Sniper = red, left / Spy = blue, right) ---------- */
 
 .role-switch-row {
     flex-direction: row;
@@ -65,7 +59,6 @@
     background-color: rgb(45, 95, 200);
 }
 
-/* Only the host can flip it, the other player just sees their role */
 .role-switch:disabled {
     opacity: 0.6;
 }
@@ -83,8 +76,6 @@
 .role-switch--spy .role-switch-knob {
     translate: 34px 0;
 }
-
-/* ---------- Start button (host only) ---------- */
 
 .lobby-start-button {
     height: auto;

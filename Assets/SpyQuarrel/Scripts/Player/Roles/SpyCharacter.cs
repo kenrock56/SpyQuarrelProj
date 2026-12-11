@@ -43,6 +43,15 @@ namespace SpyQuarrelRuntime
 
             _networkAppearance.OnValueChanged += OnAppearanceChange;
 
+            if (_healthComponent != null)
+            {
+                _healthComponent.OnDeath += OnDeath;
+            }
+            else
+            {
+                Debug.LogError("[SpyCharacter] NetworkHealthComponent is missing.", this);
+            }
+
             if (_provider == null)
             {
                 Debug.LogError("[SpyCharacter] NPCIdentityProvider is missing.", this);
@@ -87,6 +96,11 @@ namespace SpyQuarrelRuntime
             _networkRotationY.OnValueChanged -= OnRotationUpdate;
 
             _networkAppearance.OnValueChanged -= OnAppearanceChange;
+
+            if (_healthComponent != null)
+            {
+                _healthComponent.OnDeath -= OnDeath;
+            }
 
             base.OnNetworkDespawn();
         }
@@ -147,11 +161,31 @@ namespace SpyQuarrelRuntime
             {
                 _interactUI = GetComponentInChildren<InteractUI>(true);
             }
+
+            if (_healthComponent == null)
+            {
+                _healthComponent = transform.root.GetComponentInChildren<NetworkHealthComponent>(true);
+            }
+        }
+
+        //Runs on every peer when the sniper hits the spy
+        private void OnDeath()
+        {
+            SetDead();
+
+            if (IsServer && GameNetworkManager.HasInstance)
+            {
+                GameNetworkManager.Instance.EndMatch(PlayerRole.Sniper);
+            }
         }
 
         private void UpdateSpyInput()
         {
             if (Keyboard.current == null)
+                return;
+
+            //Reads the keyboard directly, so check the input lock here too
+            if (!IsInputEnabled)
                 return;
 
             if (!Keyboard.current.qKey.wasPressedThisFrame)

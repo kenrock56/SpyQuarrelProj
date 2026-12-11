@@ -12,6 +12,7 @@ namespace SpyQuarrelRuntime
         [SerializeField]private NetworkHealthComponent _healthComponent;
         public float CurrentHealth => _healthComponent != null ? _healthComponent.CurrentHealth : 0f;
         public float MaxHealth => _healthComponent != null ? _healthComponent.MaxHealth : 0f;
+        public bool IsDead => _healthComponent != null && _healthComponent.IsDead;
 
 
         public PlayerRole RequiredRole { get; set; } = PlayerRole.None;
@@ -22,7 +23,7 @@ namespace SpyQuarrelRuntime
 
         public string InteractDescription => "press blah to blah";
 
-        public bool IsInteractable => true;
+        public bool IsInteractable => !IsDead;
         public bool IsWorldSpaceUI { get; set; } = true;
 
         [Header("Patrol Settings")]
@@ -34,7 +35,7 @@ namespace SpyQuarrelRuntime
         private int _currentPatrolIndex;
 
         [Header("Route Switching")]
-        [Tooltip("Full loops of a route (min, max) before the NPC considers moving to a nearby route")]
+        //amount of loops before npc can change to a different patrol route, this value is only a minimum value not the exact
         [SerializeField] private Vector2Int _loopsBeforeRouteChange = new Vector2Int(2, 4);
         [SerializeField, Range(0f, 1f)] private float _routeChangeChance = 0.6f;
 
@@ -42,7 +43,7 @@ namespace SpyQuarrelRuntime
         private int _completedLoops;
         private int _loopsUntilRouteChange;
 
-        // Route this NPC is counted on in PatrolManager (server only)
+        // Server Only variable, blocks current route from being used by other NPCs
         private PatrolRoute _occupiedRoute;
 
         public PatrolRoute CurrentRoute => _patrolRoute;
@@ -95,8 +96,6 @@ namespace SpyQuarrelRuntime
         }
 
         public Vector3 ForwardDirection => transform.forward;
-
-        // NavMeshAgent path calls (ResetPath, SetPath, remainingDistance) error unless the agent is on a NavMesh
         private bool IsAgentReady => _agent != null && _agent.enabled && _agent.isOnNavMesh;
 
         private void Awake()
@@ -150,6 +149,10 @@ namespace SpyQuarrelRuntime
             {
                 Debug.LogError("[NPCharacter] NetworkHealthComponent reference is missing.", this);
             }
+            else
+            {
+                _healthComponent.OnDeath += OnDeath;
+            }
 
             if (_agent == null)
             {
@@ -170,7 +173,7 @@ namespace SpyQuarrelRuntime
                     _networkAppearance.Value = _identityProvider.NpcIdentityType;
                 }
 
-                // NPCs stand idle until gameplay tells them to patrol (see BeginPatrol / GameplayManager)
+                //NPCs stand idle until GameplayManager tells them to patrol
                 _isUsingPatrol = false;
                 _hasDestinationOverride = false;
 
@@ -190,6 +193,11 @@ namespace SpyQuarrelRuntime
         public override void OnNetworkDespawn()
         {
             _networkAppearance.OnValueChanged -= OnNetworkAppearanceChanged;
+
+            if (_healthComponent != null)
+            {
+                _healthComponent.OnDeath -= OnDeath;
+            }
 
             if (IsServer)
             {
@@ -313,6 +321,8 @@ namespace SpyQuarrelRuntime
                 return;
             }
 
+            if(IsDead)return;
+
             StopPatrolServer();
 
             _patrolRoute = route;
@@ -329,13 +339,10 @@ namespace SpyQuarrelRuntime
             StartPatrolServer();
         }
 
-        /// <summary>
-        /// Server only. Attaches the NPC to the best nearby route and starts walking it.
-        /// Called by GameplayManager when gameplay starts, and when an NPC finishes an interaction.
-        /// </summary>
+        //Server only, joins the best nearby route and starts walking it
         public void BeginPatrol()
         {
-            if (!IsServer || !IsSpawned)
+            if (!IsServer || !IsSpawned || IsDead)
                 return;
 
             if (!PatrolManager.HasInstance)
@@ -354,9 +361,7 @@ namespace SpyQuarrelRuntime
             SetRoute(route);
         }
 
-        /// <summary>
-        /// Server only. Stops patrolling and leaves the current route.
-        /// </summary>
+        //Server only, stops patrolling and leaves the current route
         public void EndPatrol()
         {
             if (!IsServer || !IsSpawned)
@@ -364,6 +369,34 @@ namespace SpyQuarrelRuntime
 
             StopPatrolServer();
             SetOccupiedRoute(null);
+        }
+
+        //Runs on every peer when this NPC is shot
+        private void OnDeath()
+        {
+            //Death animation goes here later
+
+            if(!IsServer)return;
+
+            StopAi();
+        }
+
+        //Server only, stops patrolling for good and tells clients its standing still
+        private void StopAi()
+        {
+            StopPatrolServer();
+            SetOccupiedRoute(null);
+
+            _patrolRoute = null;
+            _isUsingPatrol = false;
+            _hasDestinationOverride = false;
+
+            if (_agent != null && _agent.enabled)
+            {
+                _agent.enabled = false;
+            }
+
+            SendVelocityRpc(Vector3.zero);
         }
 
         private void SetOccupiedRoute(PatrolRoute route)
@@ -414,7 +447,7 @@ namespace SpyQuarrelRuntime
             if (_completedLoops < _loopsUntilRouteChange)
                 return false;
 
-            // Roll again after another few loops whether or not we move
+            //Roll again after another few loops whether or not we move
             int min = Mathf.Max(1, _loopsBeforeRouteChange.x);
             int max = Mathf.Max(min, _loopsBeforeRouteChange.y);
             _completedLoops = 0;
@@ -614,7 +647,7 @@ namespace SpyQuarrelRuntime
 
         public void OnInteractHover(Interactor interactor)
         {
-            Debug.Log("OnInteractHover");
+            
         }
 
         public void OnInteractExit(Interactor interactor)
@@ -968,10 +1001,6 @@ namespace SpyQuarrelRuntime
         private void OnCollisionEnter(
             Collision other)
         {
-            Debug.Log(
-                $"Collision Enter: {other.collider.gameObject.name}"
-            );
-
             if (other.collider.transform.root.gameObject
                     .TryGetComponent(out Player player) ||
                 other.collider.TryGetComponent(
@@ -979,16 +1008,6 @@ namespace SpyQuarrelRuntime
             {
                 SetAnimation(NpcAnimState.Move);
             }
-        }
-
-        private void OnCollisionStay(Collision other)
-        {
-            Debug.Log($"Collision Stay: {other.collider.gameObject.name}");
-        }
-
-        private void OnTriggerStay(Collider other)
-        {
-            Debug.Log($"Trigger Stay: {other.gameObject.name}");
         }
 
         [Rpc(SendTo.NotServer)]

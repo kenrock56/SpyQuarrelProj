@@ -30,6 +30,21 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 80396da11ef24ec5b57c582b9df26538
+    m_Address: PauseMenu
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e0ab2031451b41b88a57e8f28443ab6e
+    m_Address: MatchHud
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5bdbb2dd22df42b483d53bc7f832d2d4
+    m_Address: ResultPage
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 96b4e733086dd064d9e88dae5486667b
     m_Address: StartMenu
     m_ReadOnly: 0

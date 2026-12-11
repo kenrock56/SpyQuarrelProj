@@ -4,15 +4,12 @@ using UnityEngine.UIElements;
 
 namespace SpyQuarrelRuntime
 {
-    /// <summary>
-    /// Shown to everyone after connecting. Only the host can flip the role switch
-    /// (the other player is always the opposite role) and start the game.
-    /// </summary>
+    //Shown to everyone after connecting, only the host can switch roles and start the game
     [UxmlElement]
     public partial class LobbyPageElement : MenuPageView
     {
         protected override string AssetPath => "LobbyPage";
-        public override MenuPages MenuPageDefinition => MenuPages.Lobby;
+        public override MenuPages MenuPageDefinition => MenuPages.LobbyPage;
 
         private const string HiddenStyle = "lobby-button--hidden";
         private const string HostMessage = "Start the game when everyone is in";
@@ -72,7 +69,7 @@ namespace SpyQuarrelRuntime
             ListenForGameState();
             RefreshView();
 
-            // Joined after the host already started, the server spawns us straight in
+            //Joined after the host already started, the server spawns us straight in
             if (GameNetworkManager.HasInstance && GameNetworkManager.Instance.IsSpawned && GameNetworkManager.Instance.IsGameRunning)
             {
                 Hide();
@@ -129,7 +126,7 @@ namespace SpyQuarrelRuntime
         {
             if(_roleSwitch == null)return;
 
-            // Shows this player's own role, so the client sees the opposite of the host
+            //Shows this players own role, the client sees the opposite of the host
             var role = GameNetworkManager.HasInstance ? GameNetworkManager.Instance.LocalRole : PlayerRole.Sniper;
             bool isSpy = role == PlayerRole.Spy;
 
@@ -160,10 +157,11 @@ namespace SpyQuarrelRuntime
 
         private void OnGameStateChanged(GameState state)
         {
-            if(state != GameState.Playing)return;
+            //Any in game state means the lobby is done
+            if(state == GameState.Lobby)return;
             if(!IsOpen())return;
 
-            // Roles come from the lobby, players are spawned by the server so just get out of the way
+            //Players are spawned by the server, just get out of the way
             Hide();
         }
 
@@ -178,7 +176,7 @@ namespace SpyQuarrelRuntime
             if(!Application.isPlaying || !IsHost)return;
             if(!GameNetworkManager.HasInstance)return;
 
-            // Stop double clicks while the state change goes out
+            //Stop double clicks while the state change goes out
             _startButton?.SetEnabled(false);
 
             GameNetworkManager.Instance.StartGame();
@@ -191,21 +189,9 @@ namespace SpyQuarrelRuntime
             _isLeaving = true;
             _leaveButton?.SetEnabled(false);
 
-            try
+            if (GameNetworkManager.HasInstance)
             {
-                if (SessionManager.HasInstance && SessionManager.Instance.CurrentSession != null)
-                {
-                    await SessionManager.Instance.LeaveSession();
-                }
-            }
-            catch (System.Exception exception)
-            {
-                Debug.LogException(exception);
-            }
-
-            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-            {
-                NetworkManager.Singleton.Shutdown();
+                await GameNetworkManager.Instance.LeaveGame();
             }
 
             _leaveButton?.SetEnabled(true);
@@ -214,7 +200,7 @@ namespace SpyQuarrelRuntime
 
         private void OnClientStopped(bool wasHost)
         {
-            // Host left or the connection dropped, back to the start menu
+            //Host left or the connection dropped, back to the start menu
             StopListening();
             _isLeaving = false;
             _leaveButton?.SetEnabled(true);

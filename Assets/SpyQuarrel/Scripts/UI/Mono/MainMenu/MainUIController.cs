@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -22,7 +23,7 @@ namespace SpyQuarrelRuntime
 
         [SerializeField]private bool _isInitialized;
 
-        [Tooltip("Seconds to wait for every page to load its UXML before giving up on the slow ones")]
+        //failsafe max time to wait until all pages are loaded/initalised
         [SerializeField]private float _pageInitTimeout = 10f;
 
         private void Awake()
@@ -54,6 +55,11 @@ namespace SpyQuarrelRuntime
 
             Debug.Log("All menu pages initialized.");
 
+            if (NetworkManager.Singleton != null)
+            {
+                NetworkManager.Singleton.OnClientStopped += OnClientStopped;
+            }
+
             if (_startMenu != null)
             {
                 GoToPage(_startMenu);
@@ -77,7 +83,7 @@ namespace SpyQuarrelRuntime
                 yield break;
             }
 
-            // A page whose UXML fails to load never initializes, don't wait on it forever
+            //wait until all pages are initialized or when timed out
             float endTime = Time.realtimeSinceStartup + _pageInitTimeout;
             yield return new WaitUntil(() => AllPagesInitialized() || Time.realtimeSinceStartup >= endTime);
 
@@ -125,6 +131,21 @@ namespace SpyQuarrelRuntime
             {
                 page?.BindToController(this);
             }
+        }
+
+        private void OnDestroy()
+        {
+            if (NetworkManager.Singleton != null)
+            {
+                NetworkManager.Singleton.OnClientStopped -= OnClientStopped;
+            }
+        }
+
+        //Client Leave, Game Ending or disconnected by other means
+        private void OnClientStopped(bool wasHost)
+        {
+            CursorManager.SetCursor(true);
+            SwitchPage(MenuPages.StartMenu);
         }
 
         public void SwitchPage(MenuPages page)

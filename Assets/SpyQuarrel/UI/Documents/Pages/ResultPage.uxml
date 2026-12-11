@@ -1,0 +1,12 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/MainStyleSheet.uss?fileID=7433441132597879392&amp;guid=18de11311835f004a856d7a67e127b74&amp;type=3#MainStyleSheet" />
+    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/ResultStyle.uss?fileID=7433441132597879392&amp;guid=bcad61ba5aff42b7a7c287b61b4e306a&amp;type=3#ResultStyle" />
+    <ui:VisualElement name="root" class="root result-root">
+        <ui:VisualElement name="result-panel" class="result-panel">
+            <ui:Label text="SNIPER WINS" name="winner-label" class="logo-text result-winner result-winner--sniper" />
+            <ui:Label text="You won" name="outcome-label" class="result-outcome" />
+            <ui:Button text="Return to Lobby" name="return-lobby-button" class="main-button result-button" />
+            <ui:Button text="Leave Game" name="leave-button" class="main-button result-button result-button--secondary" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

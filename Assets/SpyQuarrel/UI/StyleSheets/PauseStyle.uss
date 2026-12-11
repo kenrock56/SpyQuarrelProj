@@ -1,0 +1,30 @@
+.pause-root {
+    background-color: rgba(0, 0, 0, 0.6);
+    justify-content: center;
+    align-items: center;
+}
+
+.pause-panel {
+    width: 40%;
+    align-items: center;
+    justify-content: center;
+}
+
+.pause-title {
+    margin-bottom: 24px;
+    -unity-text-align: middle-center;
+}
+
+.pause-button {
+    width: 100%;
+    height: auto;
+    -unity-text-align: middle-center;
+}
+
+.pause-button--danger {
+    color: rgb(230, 60, 60);
+}
+
+.pause-button--hidden {
+    display: none;
+}

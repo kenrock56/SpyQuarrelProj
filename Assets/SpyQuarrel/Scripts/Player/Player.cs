@@ -6,6 +6,10 @@ using UnityEngine;
 
 namespace SpyQuarrelRuntime
 {
+    /// <summary>
+    /// The Client Prediction and Server Reconciliation method is mostly taken from a youtube video
+    /// Unity Netcode 100% Server Authoritative with Client Prediction and Reconciliation -> https://www.youtube.com/watch?v=-lGsuCEWkM0
+    /// </summary>
     public class Player : NetworkBehaviour
     {
         [SerializeField] private PlayerInputController _inputController;
@@ -19,19 +23,31 @@ namespace SpyQuarrelRuntime
         
         private KinematicSimulationBridge _simulationBridge;
 
+        //How many tick states we keep, index will wrap around the buffer size
         [SerializeField] private int _bufferSize = 1024;
         private NetworkTimer _networkTimer;
 
+        //Owner side, sends predicted state every tick so we can compare and/or rewind
         [SerializeField] private CircularBuffer<PlayerStatePayload> _clientStateBuffer;
         [SerializeField] private CircularBuffer<PlayerInputPayload> _clientInputBuffer;
 
+        //Latest state the server sent us and the last one we already checked against
         private PlayerStatePayload _lastServerState;
         private PlayerStatePayload _lastProcessedState;
 
+        //Server side, the true state for every tick and the inputs waiting to be simulated
         [SerializeField] private CircularBuffer<PlayerStatePayload> _serverStateBuffer;
         private Queue<PlayerInputPayload> _serverInputQueue;
 
         private bool _offlineMotorRegistered;
+
+        //Input is only on when nothing is blocking it
+        private bool _isPauseLocked;
+        private bool _isMatchLocked;
+        private bool _isDead;
+
+        public bool IsInputEnabled => !_isPauseLocked && !_isMatchLocked && !_isDead;
+        public bool IsDead => _isDead;
 
         protected virtual void Awake()
         {
@@ -98,6 +114,7 @@ namespace SpyQuarrelRuntime
             if (_networkTimer == null)
                 CreateNetworkTimer();
 
+            //Only the server and the owner simulate this motor, everyone else just gets told where it is
             if (IsServer || IsOwner)
                 _simulationBridge.RegisterMotor(_character.Motor);
 
@@ -105,11 +122,22 @@ namespace SpyQuarrelRuntime
                 EnableLocalItems();
             else
                 DisableLocalItems();
+
+            if (IsOwner && GameNetworkManager.HasInstance)
+            {
+                GameNetworkManager.Instance.OnGameStateChanged += OnMatchStateChanged;
+                OnMatchStateChanged(GameNetworkManager.Instance.CurrentGameState);
+            }
         }
 
         public override void OnNetworkDespawn()
         {
             base.OnNetworkDespawn();
+
+            if (IsOwner && GameNetworkManager.HasInstance)
+            {
+                GameNetworkManager.Instance.OnGameStateChanged -= OnMatchStateChanged;
+            }
 
             if (_character != null && (IsServer || IsOwner))
                 _simulationBridge.UnregisterMotor(_character.Motor);
@@ -206,6 +234,9 @@ namespace SpyQuarrelRuntime
         
         protected virtual void OnFixedUpdate(){}
         protected virtual void OnLateUpdate(){}
+        /// <summary>
+        /// allows the sniper/spy to maintain their update loop
+        /// </summary>
         protected virtual void OnUpdate(){}
 
 
@@ -214,6 +245,7 @@ namespace SpyQuarrelRuntime
             OnLateUpdate();
         }
 
+        //Server runs every input the client sent, stores the result and sends it back
         private void HandleServerTick()
         {
             if (!IsServer)
@@ -236,6 +268,7 @@ namespace SpyQuarrelRuntime
 
                 PlayerStatePayload statePayload;
 
+                //Host already simulated its own input in HandleClientTick, reuse that instead of moving twice
                 if (IsHost && IsOwner)
                 {
                     statePayload = _serverStateBuffer[bufferIndex];
@@ -244,12 +277,14 @@ namespace SpyQuarrelRuntime
                 {
                     statePayload = ProcessMovement(input);
 
+                    //Host sees the remote player, snap the body to the server result
                     if (IsHost && !IsOwner)
                         _character.SetPredictedState(statePayload);
                 }
 
                 _serverStateBuffer[bufferIndex] = statePayload;
 
+                //Only the newest tick gets sent back
                 if (!hadInput || input.Tick > lastState.Tick)
                 {
                     lastState = statePayload;
@@ -263,10 +298,12 @@ namespace SpyQuarrelRuntime
             if (IsHost && IsOwner)
                 return;
 
+            //Full state to the owner so it can be exact, smaller state to everyone else just for visual/transform/position and crouching state(implied state)
             SendToClientRpc(CreateReconciliationStatePayload(lastState));
             SendStateToObserversRpc(CreateImpliedStatePayload(lastState));
         }
 
+        //Owner/Local player records input for this tick, sends it to the server and moves as normal
         private void HandleClientTick()
         {
             if (!IsClient || !IsOwner)
@@ -287,6 +324,7 @@ namespace SpyQuarrelRuntime
 
             _clientInputBuffer[bufferIndex] = input;
 
+            //Host is the server, so skip and just process movement and send to everyone else
             if (IsHost)
             {
                 _serverInputQueue.Enqueue(input);
@@ -301,6 +339,7 @@ namespace SpyQuarrelRuntime
             }
             else
             {
+                //Client prediction, move locally now and let the server confirm later
                 SendToServerRpc(input);
 
                 PlayerStatePayload statePayload = ProcessMovement(input);
@@ -311,6 +350,7 @@ namespace SpyQuarrelRuntime
             }
         }
 
+        //Compare what the server said with what we predicted for that same tick
         private void HandleServerReconciliation()
         {
             if (!ShouldReconcile())
@@ -326,12 +366,14 @@ namespace SpyQuarrelRuntime
 
             float positionError = Vector3.Distance(rewindState.Position, currentState.Position);
 
+            //Small differences are ignored, only correct when diff is higher, no leniency will cause player to be stuck
             if (positionError > 0.1f)
                 ReconcileState(rewindState);
 
             _lastProcessedState = _lastServerState;
         }
 
+        //Set state to the state the server knows, then replay all inputs from that tick.
         private void ReconcileState(PlayerStatePayload rewindState)
         {
             if (rewindState.Tick < 0)
@@ -343,6 +385,7 @@ namespace SpyQuarrelRuntime
 
             int tickToProcess = rewindState.Tick + 1;
 
+            //Replay saved inputs tick by tick, overwriting the old predictions
             while (tickToProcess < _networkTimer.CurrentTick)
             {
                 if (tickToProcess < 0)
@@ -381,6 +424,8 @@ namespace SpyQuarrelRuntime
             if (localTick < 0)
                 return;
 
+            
+            //Allows the teleport to also be counted in client prediction
             ApplyTeleportState(position, localTick, true, IsServer);
 
             if (IsServer)
@@ -441,6 +486,7 @@ namespace SpyQuarrelRuntime
             _lastProcessedState = state;
         }
 
+        //Only reconcile when a new server state has arrived that we havent checked yet
         private bool ShouldReconcile()
         {
             bool isNewServerState = !_lastServerState.Equals(default);
@@ -452,6 +498,7 @@ namespace SpyQuarrelRuntime
             return isNewServerState && isLastUndefinedOrDifferent;
         }
 
+        //Inputs are queued and simulated on the next server tick
         [Rpc(SendTo.Server)]
         private void SendToServerRpc(PlayerInputPayload input)
         {
@@ -461,6 +508,7 @@ namespace SpyQuarrelRuntime
             _serverInputQueue.Enqueue(input);
         }
 
+        //Owner stores server state, it gets checked on the next client tick
         [Rpc(SendTo.Owner)]
         private void SendToClientRpc(PlayerReconciliationStatePayload state)
         {
@@ -470,6 +518,7 @@ namespace SpyQuarrelRuntime
             _lastServerState = state.ReconcileToFull();
         }
 
+        //Other players dont predict this character, they just get placed where the server states
         [Rpc(SendTo.NotOwner)]
         private void SendStateToObserversRpc(PlayerImpliedStatePayload state)
         {
@@ -479,6 +528,7 @@ namespace SpyQuarrelRuntime
             _character.SetImpliedState(state);
         }
 
+        //Runs one tick of movement with a fixed delta so the client and server get the same result
         private PlayerStatePayload ProcessMovement(PlayerInputPayload input)
         {
             float fixedDt = _networkTimer.FixedTickInterval;
@@ -515,10 +565,44 @@ namespace SpyQuarrelRuntime
             };
         }
 
+        //Local player only, used by the pause menu to stop movement and look
+        public void SetInputEnabled(bool inputEnabled)
+        {
+            _isPauseLocked = !inputEnabled;
+            ApplyInputState();
+        }
+
+        //Player was killed, input stays off for the rest of the match
+        protected void SetDead()
+        {
+            _isDead = true;
+            ApplyInputState();
+        }
+
+        private void OnMatchStateChanged(GameState state)
+        {
+            _isMatchLocked = IsInputLockedInState(state);
+            ApplyInputState();
+        }
+
+        //Frozen during the countdown and on the result screen, roles can lock more phases
+        protected virtual bool IsInputLockedInState(GameState state)
+        {
+            return state == GameState.Countdown || state == GameState.Ended;
+        }
+
+        private void ApplyInputState()
+        {
+            if(!IsOwner && _networkSuccess)return;
+            if(_inputController == null)return;
+
+            _inputController.enabled = IsInputEnabled;
+        }
+
         protected virtual void EnableLocalItems()
         {
             if (_inputController != null)
-                _inputController.enabled = true;
+                _inputController.enabled = IsInputEnabled;
 
             if (_camera != null)
             {
@@ -551,6 +635,7 @@ namespace SpyQuarrelRuntime
             SetLayerInChildren("Default");
         }
 
+        //For the local and network player, to make sure they are differentiated
         private void SetLayerInChildren(string layerName)
         {
             if (_playerRoot == null)
@@ -573,6 +658,7 @@ namespace SpyQuarrelRuntime
             if (NetworkManager.Singleton == null)
                 return;
 
+            //Network time to sync all clients across the same tick to properly process movement
             _networkTimer = new NetworkTimer(NetworkManager.Singleton);
             _networkTimer.OnTick += HandleServerTick;
             _networkTimer.OnTick += HandleClientTick;

@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace SpyQuarrelRuntime
 {
-    /// <summary>
-    /// Server-side entry point for the gameplay loop. Gameplay systems start and stop here on command
-    /// (StartGameplay / StopGameplay) instead of in Awake, Start or OnNetworkSpawn, so a lobby can
-    /// decide when a round begins. Other systems can hook OnGameplayStarted / OnGameplayStopped.
-    /// </summary>
+    //Server side start and stop point for gameplay, the lobby decides when a round begins
     public class GameplayManager : MonoBehaviour
     {
         public static GameplayManager Instance { get; private set; }
@@ -23,7 +19,8 @@ namespace SpyQuarrelRuntime
         [SerializeField] private NpcSpawner _npcSpawner;
 
         [Header("Testing")]
-        [Tooltip("Skip the lobby and start gameplay as soon as the server starts. Normally the host starts it from the lobby (GameNetworkManager.StartGame).")]
+        
+        //debug for quick testing, could be used for general use, a ready up system might be better for future reference
         [SerializeField] private bool _startWhenServerStarts = false;
 
         private static bool IsServer => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
@@ -62,8 +59,7 @@ namespace SpyQuarrelRuntime
             if (_startWhenServerStarts)
             {
                 NetworkManager.Singleton.OnServerStarted += OnServerStarted;
-
-                // Host may already be running if this object was enabled late
+                
                 if (NetworkManager.Singleton.IsServer && NetworkManager.Singleton.IsListening)
                 {
                     OnServerStarted();
@@ -91,7 +87,7 @@ namespace SpyQuarrelRuntime
 
         private void OnServerStopped(bool wasHost)
         {
-            // The network has already despawned everything, just reset our state
+            //Reset State / Clear State
             if (_npcSpawner != null)
             {
                 _npcSpawner.OnNpcSpawned -= OnNpcSpawned;
@@ -110,7 +106,7 @@ namespace SpyQuarrelRuntime
         }
 
         /// <summary>
-        /// Server only. Spawns the NPC crowd and sends every NPC (spawned and in-scene) onto a patrol route.
+        /// Initiation, spawns the npcs and attaches them to a patrol route.
         /// </summary>
         public void StartGameplay()
         {
@@ -137,7 +133,7 @@ namespace SpyQuarrelRuntime
             }
             else
             {
-                Debug.LogWarning("[GameplayManager] No NpcSpawner assigned, only in-scene NPCs will patrol.", this);
+                Debug.LogWarning("[GameplayManager] No NpcSpawner found.", this);
             }
 
             foreach (var npc in FindObjectsByType<NPCharacter>(FindObjectsSortMode.None))
@@ -147,7 +143,7 @@ namespace SpyQuarrelRuntime
                 npc.BeginPatrol();
             }
 
-            // NPCs spawned later while gameplay is running patrol straight away
+            //NPCs spawned during gameplay start patrolling straight away
             if (_npcSpawner != null)
             {
                 _npcSpawner.OnNpcSpawned += OnNpcSpawned;
@@ -157,7 +153,7 @@ namespace SpyQuarrelRuntime
         }
 
         /// <summary>
-        /// Server only. Stops NPC patrols and despawns the spawned NPC crowd.
+        /// Game Ending, Despawns any networked npcs
         /// </summary>
         public void StopGameplay()
         {

@@ -1,0 +1,48 @@
+.result-root {
+    background-color: rgba(0, 0, 0, 0.7);
+    justify-content: center;
+    align-items: center;
+}
+
+.result-panel {
+    width: 50%;
+    align-items: center;
+    justify-content: center;
+}
+
+.result-winner {
+    font-size: 72px;
+    margin-bottom: 8px;
+    -unity-text-align: middle-center;
+}
+
+.result-winner--sniper {
+    color: rgb(230, 60, 60);
+}
+
+.result-winner--spy {
+    color: rgb(60, 120, 230);
+}
+
+.result-outcome {
+    color: white;
+    font-size: 32px;
+    -unity-font-style: italic;
+    margin-bottom: 32px;
+    -unity-text-align: middle-center;
+}
+
+.result-button {
+    width: 60%;
+    height: auto;
+    margin-bottom: 12px;
+    -unity-text-align: middle-center;
+}
+
+.result-button--secondary {
+    opacity: 0.85;
+}
+
+.result-button--hidden {
+    display: none;
+}

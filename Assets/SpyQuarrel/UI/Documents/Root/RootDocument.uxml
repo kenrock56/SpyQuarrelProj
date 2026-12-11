@@ -3,11 +3,14 @@
     <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/RootStyle.uss?fileID=7433441132597879392&amp;guid=a4c8011a69c8eb946a199246f09b93e6&amp;type=3#RootStyle"/>
     <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/OptionCardStyle.uss?fileID=7433441132597879392&amp;guid=36059d7e869dc9f41b15ef9d9a4f00f2&amp;type=3#OptionCardStyle"/>
     <ui:VisualElement name="root" style="flex-grow: 1; width: 100%; height: 100%;">
+        <SpyQuarrelRuntime.MatchHudElement name="MatchHudElement" picking-mode="Ignore"/>
         <SpyQuarrelRuntime.StartMenuElement name="StartMenuElement" class="fullscreen-page" style="display: flex;"/>
         <SpyQuarrelRuntime.OptionsPageElement name="OptionsPageElement" style="display: flex;"/>
         <SpyQuarrelRuntime.RoleSelectPageElement name="RoleSelectPageElement"/>
         <SpyQuarrelRuntime.ServerSelectPageElement name="ServerSelectPageElement"/>
         <SpyQuarrelRuntime.HowToPageElement name="HowToPageElement"/>
         <SpyQuarrelRuntime.LobbyPageElement name="LobbyPageElement"/>
+        <SpyQuarrelRuntime.PauseMenuElement name="PauseMenuElement"/>
+        <SpyQuarrelRuntime.ResultPageElement name="ResultPageElement"/>
     </ui:VisualElement>
 </ui:UXML>

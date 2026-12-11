@@ -34,10 +34,8 @@ namespace SpyQuarrelRuntime
         [SerializeField] private Transform _followRotationTransform;
 
         [Header("Source Prefab")]
-        [Tooltip(
-            "Optional child name used by identity prefabs. " +
-            "If not found, the prefab root itself is used."
-        )]
+        
+        //Easy identifier as other methods weren't working, probably due to order of execution, idk
         [SerializeField] private string _sourceVisualRootName = "VisualRoot";
 
         [Header("Rotation Smoothing")]
@@ -154,6 +152,7 @@ namespace SpyQuarrelRuntime
         /// </summary>
         public void UpdateRemote()
         {
+            //formerly used to update animations manually until NetworkAnimator component started working properly
         }
 
         private void UpdatePosition()
@@ -228,6 +227,14 @@ namespace SpyQuarrelRuntime
         
         
 
+        /// <summary>
+        /// Updates the Npc based on NPCIdentityType
+        /// Finds the identity prefab in the NpcDictionary and instantiates a copy
+        /// caches the current animation pose, stops the animator to avoid visual stutter during the swap
+        /// The visuals/transforms of the copy are moved to our visual root, replacing the old visuals/model
+        /// The LODs are also copied and transferred to the LODGroup component
+        /// The temp copy is destroyed, the animator is rebound to the new model/rig and restored to the cached pose
+        /// </summary>
         [ContextMenu("Build Npc")]
         public void BuildNpc()
         {
@@ -336,6 +343,9 @@ namespace SpyQuarrelRuntime
             if (sourceLodGroup != null)
             {
                 sourceLods = sourceLodGroup.GetLODs();
+
+                //Empty the original LODGroup first, to avoid LOD Warning Logs
+                sourceLodGroup.SetLODs(System.Array.Empty<LOD>());
             }
 
             ClearVisualRoot();

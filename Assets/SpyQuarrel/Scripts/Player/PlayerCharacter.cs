@@ -3,6 +3,17 @@ using KinematicCharacterController;
 
 namespace SpyQuarrelRuntime
 {
+    /// <summary>
+    /// Most of the functionality is provided by a youtube video:
+    ///
+    /// Advanced Movement Shooter Physics In 1 Hour - https://www.youtube.com/watch?v=NsSk58un8E0
+    /// A lot has been transformed to future-proof for client prediction and server reconciliation
+    /// Certain functions have been removed as parkour related functionality isnt needed for this project
+    ///
+    /// This script is completely Local, zero dependancy on NetworkBehaviours.
+    /// The Player script will inherit NetworkBehaviour and handle all of our Network related functions
+    /// Such as broadcasting player state, player inputs in the form of a payload struct that we can serialize over the network
+    /// </summary>
     public class PlayerCharacter : MonoBehaviour, ICharacterController, IAnimatorContext
     {
         [Header("Initial References")]
@@ -14,6 +25,8 @@ namespace SpyQuarrelRuntime
 
         [SerializeField] private Transform _root;
 
+        // Holding jump will keep requesting a jump once grounded, off = one jump per press
+        //Bunny hopping functionality
         [SerializeField] private bool _holdJumpAllowed = true;
 
         [Header("Movement Inputs")]
@@ -31,7 +44,10 @@ namespace SpyQuarrelRuntime
         [Header("Move Speed Variables")]
         [SerializeField] private float _walkSpeed = 20f;
         [SerializeField] private float _jumpSpeed = 10f;
+        // jump buffer window, in seconds, allows the player to jump when airborne if within the jump window
         [SerializeField] private float _jumpWindowTime = 0.2f;
+        // Gravity value that rises while jump button is held,
+        // allows to the player to jump higher than normal if held
         [SerializeField, Range(0, 1f)] private float _jumpSustainMultiplier = 0.5f;
         [SerializeField] private float _crouchSpeed = 7f;
 
@@ -51,6 +67,7 @@ namespace SpyQuarrelRuntime
         [SerializeField] private float _crouchHeight = 1f;
 
         [Header("Slide Settings")]
+        [SerializeField] private bool _canSlide; // off = no sliding
         [SerializeField] private float _slideStartSpeed = 25f;
         [SerializeField] private float _slideEndSpeed = 15f;
         [SerializeField] private float _slideFriction = 0.8f;
@@ -76,6 +93,7 @@ namespace SpyQuarrelRuntime
         [Header("Gravity Settings")]
         [SerializeField] private float _gravity = -90f;
 
+        //Buffer for the stand up head check
         [SerializeField] private Collider[] _uncrouchOverlapResults;
 
         private float _timeSinceUngrounded = float.PositiveInfinity;
@@ -140,6 +158,7 @@ namespace SpyQuarrelRuntime
 
             var wasRequestingCrouch = _requestedCrouch;
 
+            //Crouch is a toggle, None keeps the current request
             _requestedCrouch = input.Crouch switch
             {
                 CrouchType.Toggle => !_requestedCrouch,
@@ -147,6 +166,7 @@ namespace SpyQuarrelRuntime
                 _ => _requestedCrouch
             };
 
+            // Remembers if crouch was pressed mid-air / if it was a buffered input. Landing with it starts a boosted slide
             if (_requestedCrouch && !wasRequestingCrouch)
             {
                 _requestedCrouchInAir = !_currentState.Grounded;
@@ -157,6 +177,7 @@ namespace SpyQuarrelRuntime
             }
         }
 
+        // Adjusts the camera height and body scale towards the current capsule height
         public void UpdateBody(float deltaTime)
         {
             var currentHeight = _motor.Capsule.height;
@@ -177,6 +198,7 @@ namespace SpyQuarrelRuntime
                 _ => _crouchTransitionSpeed
             };
 
+            //Framerate independent smoothing
             float t = 1f - Mathf.Exp(-transitionSpeed * deltaTime);
             t = _transitionCurve.Evaluate(t);
 
@@ -190,6 +212,7 @@ namespace SpyQuarrelRuntime
 
             move = Vector3.ClampMagnitude(move, 1f);
 
+            //Input follows where the player looks, flattened so looking up or down doesnt slow movement
             move = input.Rotation * move;
 
             move = Vector3.ProjectOnPlane(move, _motor.CharacterUp);
@@ -199,14 +222,11 @@ namespace SpyQuarrelRuntime
 
         public virtual void UpdateRotation(ref Quaternion currentRotation, float deltaTime)
         {
-            Debug.Log($"{Time.time} UpdateRotation");
             currentRotation = GetFlatGroundRotation();
         }
 
         public virtual void UpdateVelocity(ref Vector3 currentVelocity, float deltaTime)
         {
-            Debug.Log($"{Time.time} UpdateVelocity");
-
             bool grounded = _motor.GroundingStatus.IsStableOnGround;
 
             if (grounded)
@@ -227,6 +247,7 @@ namespace SpyQuarrelRuntime
 
                 _timeSinceJumpRequest += deltaTime;
 
+                //Coyote time lets you jump just after walking off a ledge, jump buffer counts a press just before landing
                 bool canUseCoyoteTime = !grounded && _timeSinceUngrounded <= _jumpWindowTime;
                 bool canUseJumpBuffer = _holdJumpAllowed || _timeSinceJumpRequest <= _jumpWindowTime;
 
@@ -250,10 +271,13 @@ namespace SpyQuarrelRuntime
                 _timeSinceJumpRequest = float.PositiveInfinity;
             }
 
+            //Use up coyote time so we cant double jump off it
             _timeSinceUngrounded = _jumpWindowTime + 1f;
 
+            //Stops ground snapping from pulling us back down on the first frame
             _motor.ForceUnground(time: 0.1f);
 
+            //Only adds whats missing, so jumping while already rising doesnt stack
             var currentVerticalSpeed = Vector3.Dot(currentVelocity, _motor.CharacterUp);
             var targetVerticalSpeed = Mathf.Max(currentVerticalSpeed, _jumpSpeed);
 
@@ -270,6 +294,7 @@ namespace SpyQuarrelRuntime
 
                 var movementForce = movementOnPlane * (_airAccelSpeed * deltaTime);
 
+                //Below air speed we accelerate up to the cap, above it we can only steer
                 if (currentPlanarVelocity.magnitude < _airControlSpeed)
                 {
                     var targetPlanarVelocity = currentPlanarVelocity + movementForce;
@@ -285,6 +310,7 @@ namespace SpyQuarrelRuntime
                     movementForce = constrainedMovementForce;
                 }
 
+                //Dont push into steep ground we cant stand on, stops climbing walls
                 if (_motor.GroundingStatus.FoundAnyGround)
                 {
                     if (Vector3.Dot(movementForce, currentVelocity + movementForce) > 0)
@@ -315,6 +341,7 @@ namespace SpyQuarrelRuntime
 
         private void MoveOnGround(ref Vector3 currentVelocity, float deltaTime)
         {
+            //Movement follows the slope of the ground
             var groundedMovement = _motor.GetDirectionTangentToSurface
             (
                 direction: _requestedMovement,
@@ -326,13 +353,15 @@ namespace SpyQuarrelRuntime
             var wasStanding = _previousState.Stance == PlayerStance.Standing;
             var wasInAir = !_previousState.Grounded;
 
-            if (moving && crouching && (wasStanding || wasInAir))
+            //Slide starts when crouching while moving, from standing or on landing
+            if (_canSlide && moving && crouching && (wasStanding || wasInAir))
             {
                 Debug.DrawRay(transform.position, currentVelocity, Color.red, 4f);
                 Debug.DrawRay(transform.position, _previousState.Velocity, Color.green, 4f);
 
                 SwitchStance(PlayerStance.Sliding);
 
+                //Landing keeps the fall momentum along the ground
                 if (wasInAir)
                 {
                     var previousVelocity = _previousState.Velocity;
@@ -343,6 +372,7 @@ namespace SpyQuarrelRuntime
 
                 var effectiveSlideStartSpeed = _slideStartSpeed;
 
+                //No boost when landing unless crouch was pressed in the air
                 if (!_previousState.Grounded && !_requestedCrouchInAir)
                 {
                     effectiveSlideStartSpeed = 0;
@@ -384,7 +414,7 @@ namespace SpyQuarrelRuntime
                     currentVelocity += force * deltaTime;
                 }
 
-                // steering
+                //Steering turns the slide without adding speed
                 if (moving)
                 {
                     var currentSpeed = currentVelocity.magnitude;
@@ -438,6 +468,7 @@ namespace SpyQuarrelRuntime
 
         public virtual void PostGroundingUpdate(float deltaTime)
         {
+            //Sliding off an edge ends the slide
             if (!_motor.GroundingStatus.IsStableOnGround && _currentState.Stance == PlayerStance.Sliding)
             {
                 SwitchStance(PlayerStance.Crouching);
@@ -486,6 +517,7 @@ namespace SpyQuarrelRuntime
                 yOffset: _standHeight * 0.5f
             );
 
+            //Something above us, stay crouched
             if (IsHeadBlocked())
             {
                 _requestedCrouch = true;
@@ -521,6 +553,7 @@ namespace SpyQuarrelRuntime
             );
         }
 
+        //Checks the standing capsule against the world
         private bool IsHeadBlocked()
         {
             var pos = _motor.TransientPosition;
@@ -573,6 +606,7 @@ namespace SpyQuarrelRuntime
             return Quaternion.LookRotation(forward.normalized, _motor.CharacterUp);
         }
         
+        //Everything needed to replay movement from this tick, used for prediction and reconciliation
         public PlayerStatePayload GetPredictedState(int tick)
         {
             return new PlayerStatePayload()
@@ -597,6 +631,7 @@ namespace SpyQuarrelRuntime
             };
         }
         
+        //Rewinds to a saved state when the server corrects us
         public void SetPredictedState(PlayerStatePayload state)
         {
             _motor.SetPositionAndRotation(state.Position, state.Rotation);
@@ -618,6 +653,7 @@ namespace SpyQuarrelRuntime
         
        
 
+        //Remote players only get the basics, the rest is reset to defaults
         public void SetImpliedState(PlayerImpliedStatePayload state)
         {
             _motor.SetPositionAndRotation(

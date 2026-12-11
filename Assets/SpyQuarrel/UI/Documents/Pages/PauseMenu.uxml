@@ -1,0 +1,12 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/MainStyleSheet.uss?fileID=7433441132597879392&amp;guid=18de11311835f004a856d7a67e127b74&amp;type=3#MainStyleSheet" />
+    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/PauseStyle.uss?fileID=7433441132597879392&amp;guid=5ae3768a9f964758b9a4669b967fae18&amp;type=3#PauseStyle" />
+    <ui:VisualElement name="root" class="root pause-root">
+        <ui:VisualElement name="pause-panel" class="pause-panel">
+            <ui:Label text="Paused" name="pause-title" class="logo-text pause-title" />
+            <ui:Button text="Resume" name="resume-button" class="main-button pause-button" />
+            <ui:Button text="Leave Game" name="leave-button" class="main-button pause-button" />
+            <ui:Button text="End Game" name="end-game-button" class="main-button pause-button pause-button--danger" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

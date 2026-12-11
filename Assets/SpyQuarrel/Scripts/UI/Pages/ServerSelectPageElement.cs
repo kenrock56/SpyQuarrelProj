@@ -87,8 +87,7 @@ namespace SpyQuarrelRuntime
             if(!Application.isPlaying)return;
             if(!SessionManager.HasInstance)return;
             if(_serverList == null)return;
-
-            // Opening the page again while a refresh is running would start a second request
+            
             if(_isRefreshing)return;
 
             _isRefreshing = true;
@@ -97,7 +96,7 @@ namespace SpyQuarrelRuntime
             {
                 var sessions = await SessionManager.Instance.GetSessions();
 
-                // Always replace the list so old sessions don't stay on screen when none are found
+                //remove old sessions from list
                 _sessionList = sessions != null ? sessions.ToList() : new List<ISessionInfo>();
 
                 Debug.Log($"ServerSelectPage: Found {_sessionList.Count} sessions.");
@@ -126,13 +125,14 @@ namespace SpyQuarrelRuntime
         {
             if (element is not ServerDisplay display)return;
 
-            // ListView recycles items, remember which row this bind is for
+            
             var source = _serverList.itemsSource;
             display.userData = index;
 
+            //wait for UXMLVIEW to finish initialisation
             if (!await display.WaitForInit(2f, CancellationToken.None))return;
 
-            // Item was re-bound to another row or the list changed while waiting
+            
             if (!Equals(display.userData, index) || _serverList.itemsSource != source)return;
             if (index < 0 || index >= source.Count)return;
 

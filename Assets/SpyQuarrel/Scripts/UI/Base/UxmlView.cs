@@ -6,6 +6,13 @@ using UnityEngine.UIElements;
 
 namespace SpyQuarrelRuntime
 {
+    /// <summary>
+    /// Custom Element Script from previous projects
+    /// Allows me to load custom elements with easy by incorporating
+    /// Unity's addressabled for loading UXML Documents, to plug into C# scripts that inherit UxmlView
+    /// to act as its own custom element
+    /// For quality of life, as instantiating uxml documents usually ruins the scaling and styles
+    /// </summary>
     public abstract class UxmlView : VisualElement
     {
         protected abstract string AssetPath { get; }
@@ -89,9 +96,7 @@ namespace SpyQuarrelRuntime
             }
         }
 
-        /// <summary>
-        /// Waits until the view has loaded its UXML, false if it timed out or was cancelled.
-        /// </summary>
+        //Waits until the view has loaded its UXML, false if it timed out or was cancelled
         public async Awaitable<bool> WaitForInit(float timeout = 2f, CancellationToken token = default)
         {
             float endTime = Time.realtimeSinceStartup + timeout;
@@ -113,11 +118,18 @@ namespace SpyQuarrelRuntime
             return true;
         }
 
+        //since unity adds an addition parent to instantiated UxmlDocuments, marking the base elmement
+        //will make sure the root is secured and ignored the additional parent, to fix scaling issues
         protected virtual VisualElement GetBaseElement(VisualElement root)
         {
             return root.Q<VisualElement>("root");
         }
 
+        /// <summary>
+        /// For when the asset has finished loading and is Initialized
+        /// This is the only time or after this function is called, where
+        /// elements can be queried without safety issues
+        /// </summary>
         protected virtual void OnInitialize()
         {
         }
@@ -126,6 +138,7 @@ namespace SpyQuarrelRuntime
         {
         }
 
+        //quality of life function to avoid seeing "element.Q<>" over and over
         protected T GetElement<T>(string elementName) where T : VisualElement
         {
             var ele = this.Q<T>(elementName);
@@ -154,6 +167,10 @@ namespace SpyQuarrelRuntime
         public virtual void OnElementOpen(){}
     }
 
+    /// <summary>
+    /// This is for custom elements that are always going to use the entire screen, such us menus/screens
+    /// With the previous functionality of UxmlView
+    /// </summary>
     public abstract class PageView : UxmlView
     {
         protected PageView()
@@ -175,6 +192,12 @@ namespace SpyQuarrelRuntime
         }
     }
 
+    /// <summary>
+    /// Custom Element for UI Pages
+    /// I only use this so my ui's have access to the mainuicontroller as soon as they initialize
+    /// these elements are either instantiated or queried by the main ui controller
+    /// Also allows for switching just through using enum for easy identifying
+    /// </summary>
     public abstract class MenuPageView : PageView, IBindablePageElement
     {
         public abstract MenuPages MenuPageDefinition { get; }

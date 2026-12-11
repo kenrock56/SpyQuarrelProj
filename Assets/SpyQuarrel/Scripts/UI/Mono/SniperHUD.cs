@@ -44,7 +44,7 @@ namespace SpyQuarrelRuntime
                 _sniperWeapon = transform.root.GetComponentsInChildren<SniperWeapon>(true).FirstOrDefault();
             }
 
-            // The weapon may not have resolved its owner yet, so fall back to searching the root
+            //  fall back to root for now
             if (_sniperWeapon != null)
             {
                 _character = _sniperWeapon.OwnerSniper;
@@ -83,7 +83,7 @@ namespace SpyQuarrelRuntime
         {
             if(_document == null)return;
 
-            // UIDocument rebuilds its tree when re-enabled, so always grab the current root
+            //find root element
             _root = _document.rootVisualElement;
 
             if(_root == null)return;
@@ -93,6 +93,9 @@ namespace SpyQuarrelRuntime
             _bulletImageThree = _root.Q<Image>("bullet-image-three");
         }
 
+        /// <summary>
+        /// Disables HUD elements, should be called by the NetworkPlayer that doesnt own NetworkObject
+        /// </summary>
         public void DisableHUD()
         {
             if(_root == null)return;
@@ -100,6 +103,9 @@ namespace SpyQuarrelRuntime
             _root.style.display = DisplayStyle.None;
         }
 
+        /// <summary>
+        /// Enables HUD elements, should only be called by the owner NetworkObject/Player
+        /// </summary>
         public void EnableHUD()
         {
             GetElements();

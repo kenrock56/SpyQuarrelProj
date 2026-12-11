@@ -6,6 +6,9 @@ using Random = System.Random;
 
 namespace SpyQuarrelRuntime
 {
+    /// <summary>
+    /// Abandoned Functionality: Spies and patrolling npcs would be able to use a singing animation to blend in
+    /// </summary>
     public class SingingInteraction : MonoBehaviour, IInteractable
     {
         
@@ -54,6 +57,10 @@ namespace SpyQuarrelRuntime
         
 
 
+        /// <summary>
+        /// Works completely for the NPC but the player cannot copy or replicate, defeats the purpose of the theme
+        /// </summary>
+        /// <param name="character"></param>
         private async Task StartNpcSingingInteraction(NPCharacter character)
         {
             _isOccupied = true;
@@ -86,9 +93,8 @@ namespace SpyQuarrelRuntime
             
             _ = DelayedReset();
             
-            // Rejoin whichever route is closest to the stage (server only, does nothing on clients)
             character.BeginPatrol();
-            //character.StartPatrol();
+            
         }
 
         private void OnTriggerStay(Collider other)

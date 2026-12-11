@@ -29,7 +29,7 @@ namespace SpyQuarrelRuntime
                 Debug.LogError("Could not find PlayerInputController");
             }
 
-            // Resolve the owner in Awake so the HUD can read it before Start
+            //Find the owner in Awake so the HUD can read it before Start
             if (_ownerSniper == null)
             {
                 _ownerSniper = transform.root.GetComponentsInChildren<SniperCharacter>(true).FirstOrDefault();
@@ -96,6 +96,10 @@ namespace SpyQuarrelRuntime
         private void ToggleAim()
         {
             if(_scopeDocument == null)return;
+
+            //No scoping in while blind, closing the scope is always allowed
+            bool isMatchLive = GameNetworkManager.HasInstance && GameNetworkManager.Instance.IsMatchLive;
+            if(!_scopeDocument.enabled && !isMatchLive)return;
 
             _scopeDocument.enabled = !_scopeDocument.enabled;
         }
