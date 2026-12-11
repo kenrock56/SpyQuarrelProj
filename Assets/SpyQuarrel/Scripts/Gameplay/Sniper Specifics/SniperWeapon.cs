@@ -10,6 +10,7 @@ namespace SpyQuarrelRuntime
         [SerializeField]private UIDocument _scopeDocument;
         
         private PlayerInputController _inputController;
+        public SniperCharacter OwnerSniper => _ownerSniper;
         [SerializeField]private SniperCharacter _ownerSniper;
         void Awake()
         {

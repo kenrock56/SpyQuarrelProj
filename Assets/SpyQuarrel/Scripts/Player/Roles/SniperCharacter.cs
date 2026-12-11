@@ -11,9 +11,20 @@ namespace SpyQuarrelRuntime
 
         private Interactor _interactor;
         
+        [SerializeField]private SniperHUD _sniperHUD;
+        
         private Vector3 _startPos;
         private Vector3 _endPos;
+
+        public int SniperAmmo
+        {
+            get => _sniperAmmo.Value;
+            private set => _sniperAmmo.Value = value;
+        }
+
+        public Action<int, int> OnAmmoUpdated;
         
+        private readonly NetworkVariable<int> _sniperAmmo = new NetworkVariable<int>(writePerm:NetworkVariableWritePermission.Server, readPerm:NetworkVariableReadPermission.Everyone);
         public readonly NetworkVariable<SniperLaserData> LaserData = new NetworkVariable<SniperLaserData>(writePerm: NetworkVariableWritePermission.Owner, readPerm:  NetworkVariableReadPermission.Everyone);
         [SerializeField]private LayerMask _allowedLayers;
 
@@ -37,11 +48,16 @@ namespace SpyQuarrelRuntime
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            if (IsServer)
+            {
+                SniperAmmo = 3;
+            }
         }
 
         protected override void OnUpdate()
         {
             base.OnUpdate();
+            
             if (IsOwner)
             {
                 if(_interactor == null)return;
@@ -78,6 +94,31 @@ namespace SpyQuarrelRuntime
             }
         }
 
+        protected override void EnableLocalItems()
+        {
+            base.EnableLocalItems();
+            if (_sniperHUD != null)
+            {
+                _sniperHUD.EnableHUD();
+                _sniperAmmo.OnValueChanged += OnSniperAmmoUpdate;
+            }
+            
+        }
+
+        private void OnSniperAmmoUpdate(int previousValue, int newValue)
+        {
+            OnAmmoUpdated?.Invoke(previousValue, newValue);
+        }
+
+        protected override void DisableLocalItems()
+        {
+            base.DisableLocalItems();
+            if (_sniperHUD != null)
+            {
+                _sniperHUD.DisableHUD();
+            }
+        }
+
         private bool CastRay(Vector3 startPos, Vector3 endPos, out RaycastHit hit)
         {
             Debug.Log("Sniper: Casting ray");
@@ -92,6 +133,19 @@ namespace SpyQuarrelRuntime
             return false;
         }
 
+        public void UseAmmo()
+        {
+            UseAmmoRpc();
+        }
+
+        [Rpc(SendTo.Server)]
+        private void UseAmmoRpc(RpcParams rpcParams = default)
+        {
+            if(!IsServer)return;
+
+            SniperAmmo = Mathf.Clamp(SniperAmmo - 1, 0, 3);
+        }
+        
         private bool FindDamageable(GameObject go, out IDamageable damageable)
         {
             Debug.Log("Sniper: Looking for damageable");
@@ -139,7 +193,8 @@ namespace SpyQuarrelRuntime
             
             Debug.Log("Sniper Requesting Server for Damage");
             GameNetworkManager.Instance.RequestDamageRpc(netRef, 10);
-            
+            UseAmmo();
+
 
         }
         

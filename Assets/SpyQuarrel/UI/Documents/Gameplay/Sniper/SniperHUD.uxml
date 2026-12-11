@@ -1,0 +1,16 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/SniperHudStyle.uss?fileID=7433441132597879392&amp;guid=6e45f3cd6381a824194e8156112c7fad&amp;type=3#SniperHudStyle"/>
+    <ui:VisualElement name="root" class="root">
+        <ui:VisualElement name="container" class="container">
+            <ui:VisualElement name="top" style="flex-grow: 1;"/>
+            <ui:VisualElement name="middle" style="flex-grow: 1;"/>
+            <ui:VisualElement name="bottom" style="flex-grow: 1;">
+                <ui:VisualElement name="bullet-count-container" style="flex-grow: 0; width: 30%; height: 100%; flex-direction: row-reverse; justify-content: space-around;">
+                    <ui:Image source="project://database/Assets/kenney_ui-pack/PNG/Red/Double/arrow_basic_n.png?fileID=2800000&amp;guid=8c5451576e506744fa2e4050f21fbe39&amp;type=3#arrow_basic_n" enabled="false" name="bullet-image-one" class="bullet-image"/>
+                    <ui:Image source="project://database/Assets/kenney_ui-pack/PNG/Red/Double/arrow_basic_n.png?fileID=2800000&amp;guid=8c5451576e506744fa2e4050f21fbe39&amp;type=3#arrow_basic_n" name="bullet-image-two" enabled="false" class="bullet-image"/>
+                    <ui:Image source="project://database/Assets/kenney_ui-pack/PNG/Red/Double/arrow_basic_n.png?fileID=2800000&amp;guid=8c5451576e506744fa2e4050f21fbe39&amp;type=3#arrow_basic_n" name="bullet-image-three" enabled="false" class="bullet-image"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

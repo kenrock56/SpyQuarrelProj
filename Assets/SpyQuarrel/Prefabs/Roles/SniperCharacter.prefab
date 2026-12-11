@@ -135,6 +135,75 @@ Transform:
   - {fileID: 619939364187104574}
   m_Father: {fileID: 8512189753772775889}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1425540579485222923
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8887695052288508874}
+  - component: {fileID: 5220953988437810088}
+  - component: {fileID: 7829285413620062805}
+  m_Layer: 0
+  m_Name: SniperHUD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8887695052288508874
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1425540579485222923}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8537578478031617071}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5220953988437810088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1425540579485222923}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 6976ea5ddd472b0488e24752d27ceda8, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 73acabd2ba6286a4baeb6281791d768f, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!114 &7829285413620062805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1425540579485222923}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12151b96523c0474687ae7de2adad149, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpyQuarrelRuntime::SpyQuarrelRuntime.SniperHUD
+  _sniperWeapon: {fileID: 4673416244027783039}
 --- !u!1 &1428291054368765112
 GameObject:
   m_ObjectHideFlags: 0
@@ -471,6 +540,7 @@ Transform:
   m_Children:
   - {fileID: 1921893880803487999}
   - {fileID: 8512189753772775889}
+  - {fileID: 8887695052288508874}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1504003973700539345
@@ -485,7 +555,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 3825418254
+  GlobalObjectIdHash: 1618507686
   InScenePlacedSourceGlobalObjectIdHash: 3966632104
   DeferredDespawnTick: 0
   Ownership: 1
@@ -527,6 +597,7 @@ MonoBehaviour:
     _buffer: []
     _bufferSize: 1024
   _laserRenderer: {fileID: 1539206542571237768}
+  _sniperHUD: {fileID: 7829285413620062805}
   _allowedLayers:
     serializedVersion: 2
     m_Bits: 251
