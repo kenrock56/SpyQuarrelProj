@@ -130,12 +130,13 @@ namespace SpyQuarrelRuntime
         private void GoToSpyTutorial()
         {
             Debug.Log("GoToSpyTutorial");
-            
+            MainUIController?.SwitchPage(MenuPages.SpyHowToPage);
         }
 
         private void GoToSniperTutorial()
         {
             Debug.Log("GoToSniperTutorial");
+            MainUIController?.SwitchPage(MenuPages.SniperHowToPage);
         }
         
         private void SetContextVisibility(bool show)

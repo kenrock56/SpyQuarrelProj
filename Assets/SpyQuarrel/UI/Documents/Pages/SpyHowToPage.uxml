@@ -1,0 +1,18 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/SpyQuarrel/UI/StyleSheets/howtopagestyle.uss?fileID=7433441132597879392&amp;guid=a9b90fdb86c817f49b9a32eacbcec4c1&amp;type=3#howtopagestyle"/>
+    <ui:VisualElement name="root" style="flex-grow: 1; width: 100%; height: 100%;">
+        <ui:VisualElement name="main-root" class="root">
+            <ui:VisualElement name="top" class="top">
+                <ui:Label text="How To Play: Spy" name="header-label" picking-mode="Ignore" class="header-label"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="middle" class="middle">
+                <ui:Label text="As the Spy, you have one goal. &lt;b&gt;Don&apos;t be suspicious and stay alive until the Sniper runs out of bullets.&lt;/b&gt;&#10;&#10;- You get a 15 second head start while the Sniper can&apos;t see.&#10;- Move like an NPC. Running, jumping and odd behaviour will give you away.&#10;- Press Q to change to a random disguise or hold E to interact with an NPC and steal their look.&#10;- Press E to interact with things around the map.&#10;- One hit and you&apos;re out.&#10;&#10;Controls: WASD Move, Mouse Look, C Crouch, Space Jump, Q Disguise, E Interact&#10;" name="instructions-label" class="howto-text"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="bottom" class="bottom">
+                <ui:VisualElement name="container" class="bottom-container">
+                    <ui:Button text="&lt; Go Back" name="back-button" class="back-button"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -9,6 +9,8 @@
         <SpyQuarrelRuntime.RoleSelectPageElement name="RoleSelectPageElement"/>
         <SpyQuarrelRuntime.ServerSelectPageElement name="ServerSelectPageElement"/>
         <SpyQuarrelRuntime.HowToPageElement name="HowToPageElement"/>
+        <SpyQuarrelRuntime.SpyHowToPageElement name="SpyHowToPageElement"/>
+        <SpyQuarrelRuntime.SniperHowToPageElement name="SniperHowToPageElement"/>
         <SpyQuarrelRuntime.LobbyPageElement name="LobbyPageElement"/>
         <SpyQuarrelRuntime.PauseMenuElement name="PauseMenuElement"/>
         <SpyQuarrelRuntime.ResultPageElement name="ResultPageElement"/>

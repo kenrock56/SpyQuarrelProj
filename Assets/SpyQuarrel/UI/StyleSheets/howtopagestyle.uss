@@ -201,3 +201,14 @@
     transition-property: scale, background-color, border-color;
     transition-duration: 0.1s;
 }
+
+.howto-text {
+    max-width: 80%;
+    padding: 16px 28px;
+    font-size: 22px;
+    color: white;
+    white-space: normal;
+    -unity-text-align: middle-left;
+    background-color: rgb(72, 58, 58);
+    border-radius: 8px;
+}

@@ -18,7 +18,7 @@ namespace SpyQuarrelRuntime
         public PlayerRole RequiredRole { get; set; } = PlayerRole.None;
         [field:SerializeField]public Transform UIAnchorPoint { get; set; }
         public bool HoldInteraction { get; private set; } = true;
-        public float HoldInteractionTime { get; private set; } = 5f;
+        public float HoldInteractionTime { get; private set; } = 1.25f;
         public string InteractName => "Jeff";
 
         public string InteractDescription => "press blah to blah";
